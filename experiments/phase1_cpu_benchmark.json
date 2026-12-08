@@ -1,0 +1,30 @@
+{
+  "python_version": "3.12.16",
+  "numpy_version": "2.5.5",
+  "machine": "x86_64",
+  "processor": "unknown",
+  "cpu_count": 4,
+  "matmul_results": [
+    {
+      "size": 64,
+      "iterations": 200,
+      "avg_ms": 0.0435,
+      "gflops": 12.062
+    },
+    {
+      "size": 128,
+      "iterations": 80,
+      "avg_ms": 0.293,
+      "gflops": 14.316
+    },
+    {
+      "size": 256,
+      "iterations": 25,
+      "avg_ms": 1.4378,
+      "gflops": 23.337
+    }
+  ],
+  "xor_mlp_steps": 100,
+  "xor_mlp_total_ms": 120.02,
+  "xor_mlp_steps_per_sec": 833.17
+}

@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project Genesis — Neural Observatory</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-header">
+        <h1>Project Genesis</h1>
+        <p class="subtitle">Neural Observatory · Real Telemetry</p>
+      </div>
+
+      <nav class="mode-tabs" aria-label="Visualization Mode">
+        <button id="tab-microscope" type="button" class="mode-tab active">Microscope Mode</button>
+        <button id="tab-architecture" type="button" class="mode-tab">Architecture Mode</button>
+      </nav>
+
+      <section class="sidebar-section">
+        <h2>Recorded Runs</h2>
+        <label for="run-select">Select Run</label>
+        <div class="inline-row">
+          <select id="run-select">
+            <option value="">-- None loaded --</option>
+          </select>
+          <button id="refresh-runs-btn" type="button" class="btn-secondary">Refresh</button>
+        </div>
+      </section>
+
+      <section id="microscope-controls" class="sidebar-section">
+        <h2>Run MicroMLP Training</h2>
+        <form id="train-form">
+          <label for="task-input">Task</label>
+          <select id="task-input" name="task">
+            <option value="xor">XOR (2 -&gt; 4 -&gt; 1)</option>
+            <option value="circle">Circle Boundary (2 -&gt; 6 -&gt; 1)</option>
+            <option value="bigram">Char Bigram (4 -&gt; 6 -&gt; 4)</option>
+          </select>
+
+          <div class="two-col">
+            <div>
+              <label for="opt-input">Optimizer</label>
+              <select id="opt-input" name="optimizer">
+                <option value="adamw">AdamW</option>
+                <option value="sgd">SGD</option>
+              </select>
+            </div>
+            <div>
+              <label for="act-input">Activation</label>
+              <select id="act-input" name="hidden_activation">
+                <option value="tanh">tanh</option>
+                <option value="relu">relu</option>
+                <option value="silu">silu</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div>
+              <label for="steps-input">Steps</label>
+              <input id="steps-input" name="steps" type="number" min="10" max="1000" value="120">
+            </div>
+            <div>
+              <label for="seed-input">Seed</label>
+              <input id="seed-input" name="seed" type="number" min="0" max="99999" value="42">
+            </div>
+          </div>
+
+          <button id="start-train-btn" type="submit" class="btn-primary">Train MicroMLP</button>
+          <p id="train-status-msg" class="muted-note"></p>
+        </form>
+
+        <h2>Inspection Controls</h2>
+        <label for="overlay-select">Visual Overlay</label>
+        <select id="overlay-select">
+          <option value="weights">Activations &amp; Weights (w, a)</option>
+          <option value="gradients">Backprop Gradients (∂L/∂w, ∂L/∂a)</option>
+          <option value="deltas">Step Weight Deltas (Δw)</option>
+        </select>
+
+        <label for="sample-select">Active Input Sample</label>
+        <select id="sample-select" disabled>
+          <option value="0">--</option>
+        </select>
+      </section>
+
+      <section id="architecture-controls" class="sidebar-section hidden">
+        <h2>Run NumPy Transformer</h2>
+        <form id="tf-train-form">
+          <label for="tf-corpus-input">Tiny Corpus</label>
+          <select id="tf-corpus-input" name="corpus">
+            <option value="nursery">Nursery Stories (BPE + Next-Token)</option>
+            <option value="patterns">Structured Patterns (BPE + Next-Token)</option>
+          </select>
+
+          <div class="two-col">
+            <div>
+              <label for="tf-layers-input">Layers</label>
+              <input id="tf-layers-input" name="n_layers" type="number" min="1" max="4" value="2">
+            </div>
+            <div>
+              <label for="tf-heads-input">Heads</label>
+              <input id="tf-heads-input" name="n_heads" type="number" min="1" max="8" value="4">
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div>
+              <label for="tf-dmodel-input">d_model</label>
+              <select id="tf-dmodel-input" name="d_model">
+                <option value="32">32</option>
+                <option value="64" selected>64</option>
+              </select>
+            </div>
+            <div>
+              <label for="tf-steps-input">Steps</label>
+              <input id="tf-steps-input" name="steps" type="number" min="10" max="400" value="100">
+            </div>
+          </div>
+
+          <button id="start-tf-btn" type="submit" class="btn-primary">Train Transformer</button>
+          <p id="tf-status-msg" class="muted-note"></p>
+        </form>
+
+        <h2>Attention Inspector</h2>
+        <div class="two-col">
+          <div>
+            <label for="block-select">Block</label>
+            <select id="block-select" disabled>
+              <option value="0">Block 0</option>
+            </select>
+          </div>
+          <div>
+            <label for="head-select">Head</label>
+            <select id="head-select" disabled>
+              <option value="0">Head 0</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="sidebar-section inspector-section">
+        <h2 id="inspector-title">Neuron Inspector</h2>
+        <div id="inspector-body" class="inspector-body">
+          No active telemetry loaded.
+        </div>
+      </section>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="run-meta">
+          <span id="stream-badge" class="status-badge">NO ACTIVE TELEMETRY STREAM</span>
+          <span id="step-summary" class="mono-meta"></span>
+        </div>
+        <div class="scrubber-controls">
+          <button id="first-step-btn" type="button" class="btn-secondary" disabled>|&lt;</button>
+          <button id="prev-step-btn" type="button" class="btn-secondary" disabled>&lt;</button>
+          <button id="play-pause-btn" type="button" class="btn-secondary" disabled>Play</button>
+          <button id="next-step-btn" type="button" class="btn-secondary" disabled>&gt;</button>
+          <button id="last-step-btn" type="button" class="btn-secondary" disabled>&gt;|</button>
+          <input id="step-slider" type="range" min="0" max="0" value="0" disabled>
+        </div>
+      </header>
+
+      <div id="microscope-view">
+        <section class="panel microscope-panel">
+          <div class="panel-header">
+            <h2>Network Graph</h2>
+            <div class="legend">
+              <span><span class="swatch swatch-neg"></span> Negative</span>
+              <span><span class="swatch swatch-zero"></span> Near Zero</span>
+              <span><span class="swatch swatch-pos"></span> Positive</span>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="microscope-canvas"></canvas>
+          </div>
+        </section>
+
+        <section class="bottom-grid">
+          <div class="panel chart-panel">
+            <div class="panel-header">
+              <h2>Loss &amp; Accuracy Trajectory</h2>
+              <span id="chart-readout" class="mono-meta"></span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="loss-canvas"></canvas>
+            </div>
+          </div>
+
+          <div class="panel table-panel">
+            <div class="panel-header">
+              <h2>Sample Predictions vs. Targets</h2>
+              <span id="grad-norm-readout" class="mono-meta"></span>
+            </div>
+            <div class="table-wrap">
+              <table id="predictions-table">
+                <thead>
+                  <tr>
+                    <th>Sample</th>
+                    <th>Target</th>
+                    <th>Prediction</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td colspan="3" class="empty-cell">No telemetry loaded.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div id="architecture-view" class="hidden">
+        <section class="arch-top-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Transformer Block Topology</h2>
+              <span id="arch-param-readout" class="mono-meta"></span>
+            </div>
+            <div class="arch-canvas-wrap">
+              <canvas id="arch-blocks-canvas"></canvas>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Causal Attention Head Map</h2>
+              <span id="attn-hover-readout" class="mono-meta">Hover matrix cells to inspect weights</span>
+            </div>
+            <div class="arch-canvas-wrap">
+              <canvas id="attn-canvas"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <section class="bottom-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Loss, Validation Loss &amp; Checkpoints</h2>
+              <span id="arch-chart-readout" class="mono-meta"></span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="arch-loss-canvas"></canvas>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Weight Distribution &amp; Probe Generation</h2>
+              <span id="arch-hist-label" class="mono-meta"></span>
+            </div>
+            <div class="hist-wrap">
+              <canvas id="weight-hist-canvas"></canvas>
+            </div>
+            <div id="probe-gen-box" class="probe-gen-box">
+              No probe generation recorded for this step.
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

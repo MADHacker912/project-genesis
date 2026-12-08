@@ -1,0 +1,93 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.venv/
+venv/
+ENV/
+env/
+
+# --- Testing, Type Checking, Linting ---
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+
+# --- Secrets & Private Environment Files (NEVER COMMIT) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*secret*
+*credentials*
+secrets/
+
+# --- Datasets, Private Conversations, & Memory Stores ---
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+data/private/
+memory_store/
+*.sqlite
+*.sqlite3
+*.db
+*.parquet
+*.arrow
+
+# --- Model Weights & Training Checkpoints ---
+checkpoints/*
+!checkpoints/README.md
+*.pt
+*.pth
+*.safetensors
+*.bin
+*.ckpt
+*.onnx
+*.gguf
+*.npy
+*.npz
+
+# --- Experiment Logs & Telemetry Artifacts ---
+experiments/runs/*
+!experiments/runs/.gitkeep
+logs/
+*.log
+tensorboard/
+events.out.tfevents.*
+
+# --- Visualization Frontend (Node / Build) ---
+dashboard/node_modules/
+dashboard/dist/
+dashboard/.vite/
+
+# --- OS & IDE ---
+.DS_Store
+Thumbs.db
+*~
+*.swp
+*.swo
+.vscode/
+.idea/

@@ -1,0 +1,41 @@
+{
+  "python_version": "3.12.16",
+  "numpy_version": "2.5.5",
+  "gradient_max_abs_err": 7.673351168878406e-11,
+  "batched_matmul_8x4x32x16_gflops": 9.493,
+  "batched_matmul_8x4x64x32_gflops": 12.886,
+  "profiles": [
+    {
+      "name": "micro_2L_d64_T32",
+      "batch_size": 8,
+      "seq_len": 32,
+      "n_layers": 2,
+      "n_heads": 4,
+      "d_model": 64,
+      "vocab_size": 384,
+      "approx_params": 125184,
+      "steps_benchmarked": 10,
+      "avg_step_ms": 63.01,
+      "tokens_per_sec": 4062.8,
+      "peak_traced_mib": 47.55,
+      "batched_matmul_gflops": 9.493,
+      "gradient_max_abs_err": 7.673351168878406e-11
+    },
+    {
+      "name": "small_4L_d128_T64",
+      "batch_size": 8,
+      "seq_len": 64,
+      "n_layers": 4,
+      "n_heads": 4,
+      "d_model": 128,
+      "vocab_size": 512,
+      "approx_params": 857088,
+      "steps_benchmarked": 6,
+      "avg_step_ms": 498.64,
+      "tokens_per_sec": 1026.8,
+      "peak_traced_mib": 301.59,
+      "batched_matmul_gflops": 12.886,
+      "gradient_max_abs_err": 7.673351168878406e-11
+    }
+  ]
+}
