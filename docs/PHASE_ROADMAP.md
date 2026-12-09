@@ -12,8 +12,8 @@ Project Genesis advances in small, independently verifiable milestones. **Do not
 | **1** | Gate-0 Check & Microscope Foundations | 1. Initialization | ThinkPad T420 CPU | **Core Complete (Gate 0 PyTorch Deferred)** |
 | **2** | Custom Tokenizer & Micro-Transformer | 2. Observation / 3. Language | ThinkPad T420 CPU (Pure NumPy) | **Complete** |
 | **3** | Evaluation, Generalization & Training Reliability | 3. Measurement & Reliability | ThinkPad T420 CPU (Pure NumPy) | **Complete** |
-| **4** | Local Inference Engine & Chat Loop | 4. Interaction | ThinkPad T420 CPU (small ckpt) | Next Up |
-| **5** | Persistent Memory & Hybrid Retrieval | 5. Memory | ThinkPad T420 CPU | Planned |
+| **4** | Experimental Local Chat Dashboard & Cached Inference | 4. Interaction | ThinkPad T420 CPU (Pure NumPy) | **Core UI & Cached Runtime Complete** |
+| **5** | Persistent Memory & Hybrid Retrieval | 5. Memory | ThinkPad T420 CPU | Next Up |
 | **6** | Supervised Fine-Tuning & Reasoning | 6. Reasoning | External GPU / LoRA on CPU (tiny) | Planned |
 | **7** | Personality Alignment & Novel Arch Tests | 7. Personality / Research | External GPU | Planned |
 | **8** | Controlled Continual Learning & Rollback | 8. Continual Learning | T420 (micro) / External GPU | Planned |
@@ -72,15 +72,13 @@ Project Genesis advances in small, independently verifiable milestones. **Do not
 
 ---
 
-## Phase 4: Local Inference Engine & Interactive Shell
-- **Objective:** Build a fast, clean inference runtime capable of running trained small checkpoints locally on the ThinkPad T420 CPU.
-- **Tasks:**
-  1. Implement KV-cached autoregressive decoding, temperature, Top-K, Top-P, and stop-token logic.
-  2. Implement CLI and web interactive chat loop strictly using Genesis's own weights and tokenizer (zero external APIs).
-  3. Wire live inference telemetry (token probabilities, top-k candidates, active attention maps) into the dashboard.
-- **Exit Gate:**
-  - Cached decoding produces mathematically identical logits to uncached full-sequence forward passes (within tolerance).
-  - Interactive loop runs cleanly on ThinkPad T420 CPU for `10M–30M` checkpoints.
+## Phase 4: Experimental Local Chat Dashboard & Cached Inference *(Core Complete — Pure NumPy)*
+- **Objective:** Build an honest, locally hosted interactive chat interface (**`GENESIS CHAT LAB`**) backed directly by trained Phase 3 weights (`checkpoints/phase3_compositional_baseline/best`), cached model reuse, backend validation, and token-level telemetry inspection.
+- **Completed:**
+  1. Added bounded thread-safe checkpoint caching (`ObservatoryState._get_cached_generator`), non-blocking overlapping-request guard (`HTTP 409`), strict input/range validation, transparent `auto_bos` (`effective_prompt`), long-prompt context tracking, and OS-path sanitization in [`src/genesis/telemetry/server.py`](../src/genesis/telemetry/server.py).
+  2. Integrated **GENESIS CHAT LAB** into [`dashboard/`](../dashboard/index.html) preserving Microscope, Architecture, and Eval & Gen views, featuring conversation bubbles, multiline composer (`Enter`/`Shift+Enter`), expandable generation settings, session management, honest experimental continuation notice, and live **Generation Inspector**.
+  3. Verified end-to-end with live headless Chromium E2E tests and automated suite ([`CHAT_DASHBOARD.md`](CHAT_DASHBOARD.md)).
+- **Deferred Enhancements *(Future Optimization)*:** KV-cached incremental decoding, Top-P nucleus sampling, and multi-turn conversational fine-tuning (which belongs cleanly after SFT in Phase 6).
 
 ---
 

@@ -30,7 +30,7 @@ From a `125,248`-parameter pure-NumPy Transformer trained for `240` steps on `co
 | Sampling (`T=0.7, top_k=5`) | 101 | `<|bos|>the swift fox` | `<|bos|>the swift fox leaped briskly over the mossy log near the clear stream and found fresh water sh` | `max_length` (36 tok) | `100.0 tok/s` |
 | Sampling (`T=0.7, top_k=5`) | 202 | `<|bos|>the swift fox` | `<|bos|>the swift fox leaped briskly along the stony path toward the warm cabin before golden daylight warmed the sleepy forest.<|eos|>` | `eos` (36 tok) | `99.6 tok/s` |
 
-*Scope note: Outputs reflect statistical next-token patterns learned strictly from the bounded `315`-sentence compositional story dataset (`compositional_stories_n450`), not open-domain reasoning or human-level intelligence.*
+*Scope note: Outputs reflect statistical next-token patterns learned strictly from the bounded `315`-sentence compositional story dataset (`compositional_stories_n450`), not open-domain reasoning or human-level intelligence. Interactive browser continuation with model caching and token inspection is documented in [`CHAT_DASHBOARD.md`](CHAT_DASHBOARD.md).*
 
 ---
 

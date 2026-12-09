@@ -2,7 +2,7 @@
   "use strict";
 
   const state = {
-    uiMode: "microscope", // "microscope", "architecture", or "evaluation"
+    uiMode: "microscope", // "microscope", "architecture", "evaluation", or "chat"
     events: [],
     currentIndex: 0,
     activeRunId: null,
@@ -20,6 +20,11 @@
     latestEvalReport: null,
     latestGeneration: null,
     selectedGenStepIdx: 0,
+    chatSessionId: 1,
+    chatMessages: [],
+    chatSelectedMsgId: null,
+    chatSelectedTokenIdx: 0,
+    chatInFlight: false,
     playing: false,
     playTimer: null,
     sse: null,
@@ -29,12 +34,40 @@
     tabMicro: document.getElementById("tab-microscope"),
     tabArch: document.getElementById("tab-architecture"),
     tabEval: document.getElementById("tab-evaluation"),
+    tabChat: document.getElementById("tab-chat"),
     microControls: document.getElementById("microscope-controls"),
     archControls: document.getElementById("architecture-controls"),
     evalControls: document.getElementById("evaluation-controls"),
+    chatControls: document.getElementById("chat-controls"),
     microView: document.getElementById("microscope-view"),
     archView: document.getElementById("architecture-view"),
     evalView: document.getElementById("evaluation-view"),
+    chatView: document.getElementById("chat-view"),
+    chatNewSessionBtn: document.getElementById("chat-new-session-btn"),
+    chatClearBtn: document.getElementById("chat-clear-btn"),
+    chatSessionMeta: document.getElementById("chat-session-meta"),
+    chatCkptSelect: document.getElementById("chat-ckpt-select"),
+    chatRefreshCkptsBtn: document.getElementById("chat-refresh-ckpts-btn"),
+    chatTempInput: document.getElementById("chat-temp-input"),
+    chatTopkInput: document.getElementById("chat-topk-input"),
+    chatMaxTokInput: document.getElementById("chat-maxtok-input"),
+    chatSeedInput: document.getElementById("chat-seed-input"),
+    chatAutoBosInput: document.getElementById("chat-autobos-input"),
+    chatEosInput: document.getElementById("chat-eos-input"),
+    chatShowProbsInput: document.getElementById("chat-showprobs-input"),
+    chatActiveCkptBadge: document.getElementById("chat-active-ckpt-badge"),
+    chatMessages: document.getElementById("chat-messages"),
+    chatEmptyState: document.getElementById("chat-empty-state"),
+    chatLoadingBar: document.getElementById("chat-loading-bar"),
+    chatErrorBanner: document.getElementById("chat-error-banner"),
+    chatComposerForm: document.getElementById("chat-composer-form"),
+    chatInput: document.getElementById("chat-input"),
+    chatSendBtn: document.getElementById("chat-send-btn"),
+    chatInspStatus: document.getElementById("chat-insp-status"),
+    chatInspSummary: document.getElementById("chat-insp-summary"),
+    chatInspTokens: document.getElementById("chat-insp-tokens"),
+    chatInspTokenDetail: document.getElementById("chat-insp-token-detail"),
+    starterChips: document.querySelectorAll(".starter-chip"),
     evalCkptSelect: document.getElementById("eval-ckpt-select"),
     refreshCkptsBtn: document.getElementById("refresh-ckpts-btn"),
     evalCorpusSelect: document.getElementById("eval-corpus-select"),
@@ -133,23 +166,30 @@
     state.uiMode = mode;
     const isArch = mode === "architecture";
     const isEval = mode === "evaluation";
-    const isMicro = !isArch && !isEval;
+    const isChat = mode === "chat";
+    const isMicro = !isArch && !isEval && !isChat;
 
     el.tabMicro.classList.toggle("active", isMicro);
     el.tabArch.classList.toggle("active", isArch);
     el.tabEval.classList.toggle("active", isEval);
+    el.tabChat.classList.toggle("active", isChat);
 
     el.microControls.classList.toggle("hidden", !isMicro);
     el.archControls.classList.toggle("hidden", !isArch);
     el.evalControls.classList.toggle("hidden", !isEval);
+    el.chatControls.classList.toggle("hidden", !isChat);
 
     el.microView.classList.toggle("hidden", !isMicro);
     el.archView.classList.toggle("hidden", !isArch);
     el.evalView.classList.toggle("hidden", !isEval);
+    el.chatView.classList.toggle("hidden", !isChat);
 
     if (isEval) {
       el.inspectorTitle.textContent = "Dataset & Provenance";
       refreshEvaluationWorkspace();
+    } else if (isChat) {
+      el.inspectorTitle.textContent = "Chat Provenance";
+      refreshChatCheckpoints();
     } else {
       el.inspectorTitle.textContent = isArch ? "Block & Layer Telemetry" : "Neuron Inspector";
     }
@@ -912,6 +952,8 @@
       renderArchInspector(event);
     } else if (state.uiMode === "evaluation") {
       renderEvaluationWorkspace();
+    } else if (state.uiMode === "chat") {
+      renderChatWorkspace();
     } else {
       renderMicroscopeGraph(event);
       renderMicroLossChart();
@@ -1015,6 +1057,7 @@
   function populateCheckpointSelectors() {
     const prevEval = el.evalCkptSelect.value;
     const prevGen = el.genCkptSelect.value;
+    const prevChat = el.chatCkptSelect.value;
     const opts = state.checkpoints.map((c) => {
       const tag = c.is_best_val ? " [best]" : "";
       const valTxt = c.val_loss !== null && c.val_loss !== undefined ? ` val=${Number(c.val_loss).toFixed(3)}` : "";
@@ -1024,7 +1067,12 @@
       };
     });
 
-    [el.evalCkptSelect, el.genCkptSelect].forEach((sel, idx) => {
+    const preferredDefault =
+      opts.find((o) => o.value === "phase3_compositional_baseline/best") ||
+      opts.find((o) => o.value.endsWith("/best")) ||
+      opts[0];
+
+    [el.evalCkptSelect, el.genCkptSelect, el.chatCkptSelect].forEach((sel, idx) => {
       sel.innerHTML = opts.length === 0 ? '<option value="">-- No checkpoints found --</option>' : "";
       opts.forEach((o) => {
         const opt = document.createElement("option");
@@ -1032,14 +1080,14 @@
         opt.textContent = o.label;
         sel.appendChild(opt);
       });
-      const prev = idx === 0 ? prevEval : prevGen;
+      const prev = idx === 0 ? prevEval : idx === 1 ? prevGen : prevChat;
       if (prev && opts.some((o) => o.value === prev)) {
         sel.value = prev;
-      } else {
-        const bestOpt = opts.find((o) => o.value.endsWith("/best")) || opts[0];
-        if (bestOpt) sel.value = bestOpt.value;
+      } else if (preferredDefault) {
+        sel.value = preferredDefault.value;
       }
     });
+    updateChatCheckpointBadge();
   }
 
   function getCombinedExperiments() {
@@ -1270,6 +1318,42 @@
     });
   }
 
+  function renderTokenChipsAndDetail(tokensEl, detailEl, steps, selectedIdx, onSelect) {
+    tokensEl.innerHTML = "";
+    if (!steps || steps.length === 0) {
+      tokensEl.textContent = "Token probability breakdown hidden or no tokens generated.";
+      detailEl.textContent =
+        "Enable 'Show token probabilities' and generate text to inspect step probabilities and candidates.";
+      return;
+    }
+
+    steps.forEach((st, idx) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "tok-chip";
+      if (idx === selectedIdx) chip.classList.add("selected-chip");
+      const alpha = Math.max(0.1, Math.min(0.45, st.probability * 0.45));
+      chip.style.background = `rgba(88, 166, 255, ${alpha.toFixed(2)})`;
+      chip.textContent = st.token_text.replace(/\n/g, "\\n");
+      chip.title = `p=${(st.probability * 100).toFixed(1)}% · H=${st.entropy.toFixed(2)}`;
+      chip.addEventListener("click", () => onSelect(idx));
+      tokensEl.appendChild(chip);
+    });
+
+    const curStep = steps[selectedIdx];
+    if (curStep) {
+      const lines = [
+        `step=${curStep.step_index} token=${JSON.stringify(curStep.token_text)} (id=${curStep.token_id})`,
+        `sampling_prob=${(curStep.probability * 100).toFixed(2)}% · raw_prob=${(curStep.raw_probability * 100).toFixed(2)}% · entropy=${curStep.entropy.toFixed(4)} nats`,
+        "Top candidates:",
+        ...(curStep.top_candidates || []).map(
+          (c, i) => `  ${i + 1}. ${JSON.stringify(c.token)} (id=${c.token_id}) p=${(c.prob * 100).toFixed(2)}% logit=${c.logit.toFixed(2)}`
+        ),
+      ];
+      detailEl.textContent = lines.join("\n");
+    }
+  }
+
   function renderGenerationOutput() {
     const gen = state.latestGeneration;
     el.genOutputTokens.innerHTML = "";
@@ -1284,37 +1368,202 @@
 
     const promptSpan = document.createElement("span");
     promptSpan.className = "tok-chip prompt-chip";
-    promptSpan.textContent = gen.prompt;
+    promptSpan.textContent = gen.effective_prompt || gen.prompt;
     el.genOutputTokens.appendChild(promptSpan);
 
-    (gen.token_steps || []).forEach((st, idx) => {
-      const chip = document.createElement("button");
-      chip.type = "button";
-      chip.className = "tok-chip";
-      if (idx === state.selectedGenStepIdx) chip.classList.add("selected-chip");
-      const alpha = Math.max(0.1, Math.min(0.45, st.probability * 0.45));
-      chip.style.background = `rgba(88, 166, 255, ${alpha.toFixed(2)})`;
-      chip.textContent = st.token_text.replace(/\n/g, "\\n");
-      chip.title = `p=${(st.probability * 100).toFixed(1)}% · H=${st.entropy.toFixed(2)}`;
-      chip.addEventListener("click", () => {
+    const chipsHolder = document.createElement("span");
+    chipsHolder.style.display = "contents";
+    el.genOutputTokens.appendChild(chipsHolder);
+    renderTokenChipsAndDetail(
+      chipsHolder,
+      el.genTokenProbsBox,
+      gen.token_steps || [],
+      state.selectedGenStepIdx,
+      (idx) => {
         state.selectedGenStepIdx = idx;
         renderGenerationOutput();
-      });
-      el.genOutputTokens.appendChild(chip);
-    });
+      }
+    );
+  }
 
-    const curStep = (gen.token_steps || [])[state.selectedGenStepIdx];
-    if (curStep) {
-      const lines = [
-        `step=${curStep.step_index} token=${JSON.stringify(curStep.token_text)} (id=${curStep.token_id})`,
-        `sampling_prob=${(curStep.probability * 100).toFixed(2)}% · raw_prob=${(curStep.raw_probability * 100).toFixed(2)}% · entropy=${curStep.entropy.toFixed(4)} nats`,
-        "Top candidates:",
-        ...(curStep.top_candidates || []).map(
-          (c, i) => `  ${i + 1}. ${JSON.stringify(c.token)} (id=${c.token_id}) p=${(c.prob * 100).toFixed(2)}% logit=${c.logit.toFixed(2)}`
-        ),
-      ];
-      el.genTokenProbsBox.textContent = lines.join("\n");
+  // ==================== GENESIS CHAT LAB (PHASE 4) ====================
+
+  function updateChatCheckpointBadge() {
+    const ckpt = el.chatCkptSelect.value;
+    const match = state.checkpoints.find((c) => c.checkpoint_id === ckpt);
+    if (!ckpt) {
+      el.chatActiveCkptBadge.textContent = "No checkpoint selected";
+      return;
     }
+    const pTxt = match && match.parameter_count ? ` · ${Number(match.parameter_count).toLocaleString()} params` : "";
+    const stepTxt = match ? ` · step ${match.step}` : "";
+    el.chatActiveCkptBadge.textContent = `${ckpt}${stepTxt}${pTxt}`;
+  }
+
+  async function refreshChatCheckpoints() {
+    try {
+      const res = await fetch("/api/checkpoints");
+      if (res.ok) {
+        const data = await res.json();
+        state.checkpoints = data.checkpoints || [];
+        populateCheckpointSelectors();
+      }
+    } catch (_err) {
+      // Keep UI usable cleanly on transient errors.
+    }
+    renderChatWorkspace();
+  }
+
+  function showChatError(message) {
+    if (!message) {
+      el.chatErrorBanner.classList.add("hidden");
+      el.chatErrorBanner.textContent = "";
+      return;
+    }
+    el.chatErrorBanner.textContent = message;
+    el.chatErrorBanner.classList.remove("hidden");
+  }
+
+  function renderChatWorkspace() {
+    updateChatCheckpointBadge();
+    const promptCount = state.chatMessages.filter((m) => m.role === "user").length;
+    el.chatSessionMeta.textContent = `Session #${state.chatSessionId} · ${promptCount} prompt${promptCount === 1 ? "" : "s"}`;
+
+    el.chatLoadingBar.classList.toggle("hidden", !state.chatInFlight);
+    el.chatSendBtn.disabled = state.chatInFlight;
+    el.chatMessages.innerHTML = "";
+
+    if (state.chatMessages.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "chat-empty-state";
+      empty.id = "chat-empty-state";
+      empty.textContent =
+        "Enter a story prompt below or pick a starter from the sidebar to generate text directly from your local Phase 3 checkpoint.";
+      el.chatMessages.appendChild(empty);
+    } else {
+      state.chatMessages.forEach((msg) => {
+        const bubble = document.createElement("article");
+        bubble.className = `chat-bubble ${msg.role === "user" ? "chat-user" : "chat-genesis"}`;
+        if (msg.id === state.chatSelectedMsgId) {
+          bubble.classList.add("chat-selected");
+        }
+
+        const header = document.createElement("div");
+        header.className = "chat-bubble-header";
+        const roleLabel = document.createElement("span");
+        roleLabel.textContent =
+          msg.role === "user"
+            ? `Prompt #${msg.turn} · ${msg.timestamp}`
+            : `Genesis Continuation · ${msg.telemetry.checkpoint_id}`;
+        header.appendChild(roleLabel);
+        bubble.appendChild(header);
+
+        const body = document.createElement("div");
+        body.className = "chat-bubble-body";
+        body.textContent = msg.text;
+        bubble.appendChild(body);
+
+        if (msg.role === "genesis" && msg.telemetry) {
+          const footer = document.createElement("div");
+          footer.className = "chat-bubble-footer";
+          const metaSpan = document.createElement("span");
+          const t = msg.telemetry;
+          metaSpan.textContent = `${t.tokens_generated} tok · ${t.elapsed_ms} ms · ${t.tokens_per_sec} tok/s · stop=${t.stop_reason}`;
+          footer.appendChild(metaSpan);
+
+          const inspBtn = document.createElement("button");
+          inspBtn.type = "button";
+          inspBtn.className = "btn-secondary chat-inspect-link";
+          inspBtn.textContent = msg.id === state.chatSelectedMsgId ? "Inspecting" : "Inspect";
+          inspBtn.addEventListener("click", () => {
+            state.chatSelectedMsgId = msg.id;
+            state.chatSelectedTokenIdx = 0;
+            renderChatWorkspace();
+          });
+          footer.appendChild(inspBtn);
+          bubble.appendChild(footer);
+        }
+
+        el.chatMessages.appendChild(bubble);
+      });
+      el.chatMessages.scrollTop = el.chatMessages.scrollHeight;
+    }
+
+    renderChatInspector();
+  }
+
+  function renderChatInspector() {
+    const msg =
+      state.chatMessages.find((m) => m.id === state.chatSelectedMsgId && m.role === "genesis") ||
+      [...state.chatMessages].reverse().find((m) => m.role === "genesis") ||
+      null;
+
+    if (!msg || !msg.telemetry) {
+      el.chatInspStatus.textContent = "Awaiting prompt";
+      el.chatInspSummary.textContent =
+        "Select or send a prompt to inspect latency, checkpoint metadata, effective prompt tokens, and next-token probabilities.";
+      el.chatInspTokens.textContent = "No tokens generated yet.";
+      el.chatInspTokenDetail.textContent =
+        "Token-level probabilities, Shannon entropy, and top-k candidates appear here.";
+      if (state.uiMode === "chat") {
+        el.inspectorBody.textContent =
+          `session=#${state.chatSessionId}\ncheckpoint=${el.chatCkptSelect.value || "none"}\nwaiting for prompt...`;
+      }
+      return;
+    }
+
+    const t = msg.telemetry;
+    el.chatInspStatus.textContent = `${t.tokens_generated} tok · ${t.elapsed_ms} ms`;
+    const bosNote = t.bos_prepended ? "yes (<|bos|> prepended)" : "no";
+    const truncNote = t.prompt_truncated
+      ? `YES (truncated to last ${t.max_seq_len} of ${t.prompt_token_count} prompt tokens)`
+      : `no (${t.context_window_used}/${t.max_seq_len} context tokens)`;
+
+    const summaryLines = [
+      `checkpoint: ${t.checkpoint_id} (${Number(t.model_parameter_count).toLocaleString()} params, ${t.cache_hit ? "cached in RAM" : "freshly loaded"})`,
+      `raw_input: ${JSON.stringify(t.raw_prompt)}`,
+      `effective_prompt: ${JSON.stringify(t.effective_prompt)}`,
+      `auto_bos_applied: ${bosNote}`,
+      `prompt_truncated: ${truncNote}`,
+      `generated: ${t.tokens_generated} tokens · latency: ${t.elapsed_ms} ms · speed: ${t.tokens_per_sec} tok/s · stop: ${t.stop_reason}`,
+      `settings: temp=${t.config.temperature} · top_k=${t.config.top_k} · max_tokens=${t.config.max_new_tokens} · seed=${t.config.seed}`,
+    ];
+    el.chatInspSummary.textContent = summaryLines.join("\n");
+
+    if (state.uiMode === "chat") {
+      el.inspectorBody.textContent =
+        `session=#${state.chatSessionId}\ncheckpoint=${t.checkpoint_id}\nparams=${t.model_parameter_count}\ncache_hit=${t.cache_hit}\nlatency=${t.elapsed_ms}ms\ntok/s=${t.tokens_per_sec}\nstop=${t.stop_reason}`;
+    }
+
+    renderTokenChipsAndDetail(
+      el.chatInspTokens,
+      el.chatInspTokenDetail,
+      t.token_steps || [],
+      state.chatSelectedTokenIdx,
+      (idx) => {
+        state.chatSelectedTokenIdx = idx;
+        renderChatInspector();
+      }
+    );
+  }
+
+  function startNewChatSession() {
+    state.chatSessionId += 1;
+    state.chatMessages = [];
+    state.chatSelectedMsgId = null;
+    state.chatSelectedTokenIdx = 0;
+    showChatError("");
+    renderChatWorkspace();
+    el.chatInput.focus();
+  }
+
+  function clearCurrentChatConversation() {
+    state.chatMessages = [];
+    state.chatSelectedMsgId = null;
+    state.chatSelectedTokenIdx = 0;
+    showChatError("");
+    renderChatWorkspace();
+    el.chatInput.focus();
   }
 
   function stopPlayback() {
@@ -1427,7 +1676,104 @@
   el.tabMicro.addEventListener("click", () => switchUiMode("microscope"));
   el.tabArch.addEventListener("click", () => switchUiMode("architecture"));
   el.tabEval.addEventListener("click", () => switchUiMode("evaluation"));
+  el.tabChat.addEventListener("click", () => switchUiMode("chat"));
   el.refreshCkptsBtn.addEventListener("click", () => refreshEvaluationWorkspace());
+  el.chatRefreshCkptsBtn.addEventListener("click", () => refreshChatCheckpoints());
+  el.chatCkptSelect.addEventListener("change", () => updateChatCheckpointBadge());
+  el.chatNewSessionBtn.addEventListener("click", startNewChatSession);
+  el.chatClearBtn.addEventListener("click", clearCurrentChatConversation);
+
+  el.starterChips.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      el.chatInput.value = chip.dataset.prompt || "";
+      el.chatInput.focus();
+    });
+  });
+
+  el.chatInput.addEventListener("keydown", (evt) => {
+    if (evt.key === "Enter" && !evt.shiftKey && !evt.isComposing) {
+      evt.preventDefault();
+      el.chatComposerForm.requestSubmit();
+    }
+  });
+
+  el.chatComposerForm.addEventListener("submit", async (evt) => {
+    evt.preventDefault();
+    if (state.chatInFlight) return;
+
+    const rawPrompt = el.chatInput.value;
+    if (!rawPrompt || !rawPrompt.trim()) {
+      showChatError("Enter a non-empty prompt to generate a text continuation.");
+      return;
+    }
+
+    const checkpointId = el.chatCkptSelect.value;
+    if (!checkpointId) {
+      showChatError("Select a trained checkpoint first (expected checkpoints/phase3_compositional_baseline/best).");
+      return;
+    }
+
+    showChatError("");
+    const targetSessionId = state.chatSessionId;
+    const turnIdx = state.chatMessages.filter((m) => m.role === "user").length + 1;
+    const nowTxt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+    state.chatMessages.push({
+      id: `u-${targetSessionId}-${turnIdx}`,
+      role: "user",
+      turn: turnIdx,
+      text: rawPrompt,
+      timestamp: nowTxt,
+    });
+    el.chatInput.value = "";
+    state.chatInFlight = true;
+    renderChatWorkspace();
+
+    try {
+      const res = await fetch("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          checkpoint_id: checkpointId,
+          prompt: rawPrompt,
+          temperature: Number(el.chatTempInput.value),
+          top_k: Number(el.chatTopkInput.value),
+          max_new_tokens: Number(el.chatMaxTokInput.value),
+          seed: Number(el.chatSeedInput.value),
+          auto_bos: Boolean(el.chatAutoBosInput.checked),
+          stop_on_eos: Boolean(el.chatEosInput.checked),
+          show_token_probs: Boolean(el.chatShowProbsInput.checked),
+        }),
+      });
+      const data = await res.json();
+      if (state.chatSessionId !== targetSessionId) return;
+
+      if (!res.ok) {
+        showChatError(data.error || "Local generation failed.");
+      } else {
+        const genMsgId = `g-${targetSessionId}-${turnIdx}`;
+        const contText = data.generated_text || data.full_text || "(empty continuation)";
+        state.chatMessages.push({
+          id: genMsgId,
+          role: "genesis",
+          turn: turnIdx,
+          text: contText,
+          telemetry: data,
+          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+        });
+        state.chatSelectedMsgId = genMsgId;
+        state.chatSelectedTokenIdx = 0;
+      }
+    } catch (err) {
+      if (state.chatSessionId === targetSessionId) {
+        showChatError(`Network error communicating with local observatory: ${err.message}`);
+      }
+    } finally {
+      state.chatInFlight = false;
+      renderChatWorkspace();
+      el.chatInput.focus();
+    }
+  });
   el.runEvalBtn.addEventListener("click", async () => {
     const checkpointId = el.evalCkptSelect.value;
     if (!checkpointId) {

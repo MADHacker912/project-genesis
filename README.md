@@ -2,9 +2,9 @@
 
 **An open-source, from-scratch language intelligence system, continual learning research platform, and real-time neural network observatory.**
 
-> **Current Status — Phase 3 Complete (Pure-NumPy Evaluation, Generalization Analysis, Autoregressive Generation, Atomic Checkpoints & Experiment Registry; PyTorch Deferred)**
+> **Current Status — Phase 4 Core Chat Lab Complete (Experimental Continuation Interface Live; Persistent Memory / Phase 5 Pending)**
 >
-> Project Genesis includes a pure-Python/NumPy autograd engine (with `no_grad()` inference memory optimization and masked cross-entropy), `MicroMLP` + **Microscope Mode v1**, a lossless **Byte-Level BPE tokenizer**, a **Pre-Norm Decoder-Only Transformer** (`RMSNorm`, `RoPE`, Causal Multi-Head Attention, `SwiGLU`, optional residual dropout, `.npz` atomic checkpoints with `AdamW` state & SHA-256 verification), a leak-free **Evaluation & Generalization Engine** (`src/genesis/evaluation/`), an autoregressive **Generation Engine** (`src/genesis/generation/` + `genesis generate`), and an **Evaluation & Generation Inspector** inside the live observatory. **Phase 4 (KV-cached local chat loop and scaled inference optimization) has not started.** PyTorch remains intentionally uninstalled.
+> Project Genesis runs completely locally in pure NumPy on ThinkPad T420 CPU (PyTorch remains deferred): autograd + `no_grad()`, `MicroMLP` + **Microscope Mode v1**, **Byte-Level BPE tokenizer**, **Pre-Norm Decoder-Only Transformer**, **Architecture Mode v1**, leak-free **Evaluation & Generalization Engine**, atomic checkpoints + **Experiment Registry**, and **Phase 4 `GENESIS CHAT LAB`** — a minimal dark browser interface allowing users to interactively prompt trained local checkpoints with model caching, generation settings, and real per-token probability inspection. **Phase 5 (Persistent Memory & Retrieval) has not started.**
 
 ---
 
@@ -55,8 +55,8 @@ project-genesis/
 │   └── RESEARCH_REFERENCES.md      # Authoritative citations across all 15 research domains
 ├── configs/                        # Experiment & model configuration schemas (planned)
 ├── src/genesis/                    # Modular Python package (autograd, BPE, Transformer, eval, generation, telemetry)
-├── tests/                          # Automated pytest unit & integration test suite (40 tests)
-├── dashboard/                      # Live neural observatory UI (Microscope, Architecture & Eval/Gen modes)
+├── tests/                          # Automated pytest unit & integration test suite (42 tests)
+├── dashboard/                      # Live neural observatory (Microscope, Architecture, Eval/Gen & Chat Lab)
 ├── data/                           # Local datasets (gitignored; see data/README.md)
 ├── checkpoints/                    # Saved weights & rollback snapshots (gitignored)
 └── experiments/                    # Reproducible run logs and evaluation artifacts
@@ -81,10 +81,11 @@ project-genesis/
 | [`docs/EVALUATION_METHODOLOGY.md`](docs/EVALUATION_METHODOLOGY.md) | Leak-free dataset splitting, exact metrics, and forensic audit of the Phase 2 gap |
 | [`docs/GENERALIZATION_EXPERIMENTS.md`](docs/GENERALIZATION_EXPERIMENTS.md) | 18 controlled ablations + 4 scarce-data stress runs analyzing memorization vs generalization |
 | [`docs/GENERATION_ENGINE.md`](docs/GENERATION_ENGINE.md) | Pure-NumPy autoregressive decoding, greedy/temperature/top-k sampling, and `genesis generate` |
+| [`docs/CHAT_DASHBOARD.md`](docs/CHAT_DASHBOARD.md) | Launch guide and architecture for the experimental local `GENESIS CHAT LAB` interface |
 
 ---
 
-## Phase 1–3 Quickstart (Local ThinkPad T420 CPU, Pure NumPy)
+## Phase 1–4 Quickstart (Local ThinkPad T420 CPU, Pure NumPy)
 
 ```bash
 # Run full automated test suite (autograd, BPE tokenizer, Transformer, eval, generation, checkpoints, observatory)
@@ -104,7 +105,7 @@ project-genesis/
 # Autoregressively generate text from a local checkpoint with real token probabilities
 .venv/bin/genesis generate --checkpoint checkpoints/phase3_compositional_baseline/best --prompt "<|bos|>the young owl" --temperature 0.7 --top-k 5 --show-probs
 
-# Launch the Neural Observatory (Microscope, Architecture, and Eval & Gen modes) at http://127.0.0.1:8420
+# Launch the Neural Observatory (Microscope, Architecture, Eval & Gen, and GENESIS CHAT LAB) at http://127.0.0.1:8420
 .venv/bin/genesis serve-dashboard
 ```
 
@@ -112,7 +113,4 @@ project-genesis/
 
 ## Next Implementation Milestone
 
-**Phase 4 — Local Inference Engine & Interactive Shell** (see [`docs/PHASE_ROADMAP.md`](docs/PHASE_ROADMAP.md)):
-1. Add KV-cached autoregressive prefill + step decoding matching uncached logits cleanly within floating-point tolerance.
-2. Expand decoding controls (Top-P nucleus sampling, repetition penalty, interactive terminal chat loop).
-3. Wire live cached inference attention/candidate telemetry directly into the observatory without touching external LLM APIs.
+**Phase 5 — Persistent Memory & Hybrid Retrieval System** (pending explicit authorization; see [`docs/PHASE_ROADMAP.md`](docs/PHASE_ROADMAP.md)) — or optional KV-cache / Top-P enhancements for scaled Phase 4 checkpoints when authorized.

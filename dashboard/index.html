@@ -18,6 +18,7 @@
         <button id="tab-microscope" type="button" class="mode-tab active">Microscope Mode</button>
         <button id="tab-architecture" type="button" class="mode-tab">Architecture Mode</button>
         <button id="tab-evaluation" type="button" class="mode-tab">Eval &amp; Gen</button>
+        <button id="tab-chat" type="button" class="mode-tab">GENESIS CHAT LAB</button>
       </nav>
 
       <section class="sidebar-section">
@@ -188,6 +189,71 @@
           <button id="start-exp-btn" type="submit" class="btn-secondary" style="width:100%;margin-top:8px;">Train &amp; Register Run</button>
           <p id="exp-status-msg" class="muted-note"></p>
         </form>
+      </section>
+
+      <section id="chat-controls" class="sidebar-section hidden">
+        <h2>Session Controls</h2>
+        <div class="two-col">
+          <button id="chat-new-session-btn" type="button" class="btn-secondary">New Session</button>
+          <button id="chat-clear-btn" type="button" class="btn-secondary">Clear Conversation</button>
+        </div>
+        <p id="chat-session-meta" class="muted-note">Session #1 · 0 prompts</p>
+
+        <details id="chat-settings-details" open class="chat-settings-details">
+          <summary>Generation Settings</summary>
+          <div class="chat-settings-body">
+            <label for="chat-ckpt-select">Checkpoint</label>
+            <div class="inline-row">
+              <select id="chat-ckpt-select">
+                <option value="">-- Scanning checkpoints --</option>
+              </select>
+              <button id="chat-refresh-ckpts-btn" type="button" class="btn-secondary">Refresh</button>
+            </div>
+
+            <div class="two-col">
+              <div>
+                <label for="chat-temp-input">Temperature</label>
+                <input id="chat-temp-input" type="number" step="0.1" min="0" max="2.5" value="0.7">
+              </div>
+              <div>
+                <label for="chat-topk-input">Top-K (0=off)</label>
+                <input id="chat-topk-input" type="number" min="0" max="384" value="5">
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div>
+                <label for="chat-maxtok-input">Max New Tokens</label>
+                <input id="chat-maxtok-input" type="number" min="1" max="96" value="36">
+              </div>
+              <div>
+                <label for="chat-seed-input">Random Seed</label>
+                <input id="chat-seed-input" type="number" min="0" max="2147483647" value="42">
+              </div>
+            </div>
+
+            <label class="checkbox-row">
+              <input id="chat-autobos-input" type="checkbox" checked>
+              <span>Auto-prepend &lt;|bos|&gt;</span>
+            </label>
+            <label class="checkbox-row">
+              <input id="chat-eos-input" type="checkbox" checked>
+              <span>Stop on &lt;|eos|&gt;</span>
+            </label>
+            <label class="checkbox-row">
+              <input id="chat-showprobs-input" type="checkbox" checked>
+              <span>Show token probabilities</span>
+            </label>
+          </div>
+        </details>
+
+        <h2>Story Prompt Starters</h2>
+        <div class="starter-chips">
+          <button type="button" class="btn-secondary starter-chip" data-prompt="the small cat">the small cat</button>
+          <button type="button" class="btn-secondary starter-chip" data-prompt="the young owl">the young owl</button>
+          <button type="button" class="btn-secondary starter-chip" data-prompt="the swift fox">the swift fox</button>
+          <button type="button" class="btn-secondary starter-chip" data-prompt="a calm bear walked">a calm bear walked</button>
+        </div>
       </section>
 
       <section class="sidebar-section inspector-section">
@@ -436,6 +502,68 @@
               Click any generated token to inspect top-k next-token probabilities and Shannon entropy.
             </div>
           </div>
+        </section>
+      </div>
+
+      <div id="chat-view" class="hidden">
+        <div id="chat-model-notice" class="chat-notice-banner" role="note">
+          <strong>Notice:</strong>
+          Experimental model: trained on a small English story corpus. Responses are text continuations, not reliable conversational answers. Each prompt runs independently on local pure-NumPy weights (no external APIs or hidden memory).
+        </div>
+
+        <section class="chat-layout">
+          <div class="panel chat-main-panel">
+            <div class="panel-header">
+              <h2>GENESIS CHAT LAB · Local Inference</h2>
+              <span id="chat-active-ckpt-badge" class="mono-meta">No checkpoint selected</span>
+            </div>
+
+            <div id="chat-messages" class="chat-messages" aria-live="polite">
+              <div class="chat-empty-state" id="chat-empty-state">
+                Enter a story prompt below or pick a starter from the sidebar to generate text directly from your local Phase 3 checkpoint.
+              </div>
+            </div>
+
+            <div id="chat-loading-bar" class="chat-loading-bar hidden" role="status">
+              Generating tokens on local ThinkPad CPU (pure NumPy)...
+            </div>
+            <div id="chat-error-banner" class="chat-error-banner hidden" role="alert"></div>
+
+            <form id="chat-composer-form" class="chat-composer">
+              <label for="chat-input" class="sr-only">Prompt text</label>
+              <textarea
+                id="chat-input"
+                rows="2"
+                placeholder="Type a story prompt... (Enter to send, Shift+Enter for newline)"
+              ></textarea>
+              <button id="chat-send-btn" type="submit" class="btn-primary chat-send-btn">Send</button>
+            </form>
+          </div>
+
+          <aside class="panel chat-inspector-panel" id="chat-inspector-panel">
+            <div class="panel-header">
+              <h2>Generation Inspector</h2>
+              <span id="chat-insp-status" class="mono-meta">Awaiting prompt</span>
+            </div>
+
+            <div id="chat-insp-summary" class="chat-insp-metrics">
+              Select or send a prompt to inspect latency, checkpoint metadata, effective prompt tokens, and next-token probabilities.
+            </div>
+
+            <div>
+              <label>Generated Tokens (click to inspect step)</label>
+              <div id="chat-insp-tokens" class="token-chip-stream">
+                No tokens generated yet.
+              </div>
+            </div>
+
+            <div>
+              <label>Token Probabilities &amp; Candidates</label>
+              <div id="chat-insp-token-detail" class="inspector-body" style="max-height:220px;">
+                Token-level probabilities, Shannon entropy, and top-k candidates appear here.
+              </div>
+            </div>
+          </aside>
         </section>
       </div>
     </main>

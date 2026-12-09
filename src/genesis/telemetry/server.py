@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+import math
 import mimetypes
 import queue
 import threading
 import time
+from collections import OrderedDict
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -20,7 +22,7 @@ from genesis.evaluation.experiments import (
     run_generalization_experiment,
 )
 from genesis.evaluation.registry import ExperimentRegistry
-from genesis.generation.engine import GenerationConfig, TextGenerator
+from genesis.generation.engine import GenerationConfig, TextGenerator, resolve_tokenizer_path
 from genesis.models.transformer import DecoderOnlyTransformer
 from genesis.telemetry.emitter import TelemetryBroker, validate_run_id
 from genesis.telemetry.micro_runner import MicroTrainConfig, run_micro_training
@@ -54,6 +56,46 @@ class ObservatoryState:
         self.broker = TelemetryBroker()
         self._train_lock = threading.Lock()
         self.active_run_id: str | None = None
+        self._gen_cache_lock = threading.Lock()
+        self._gen_exec_lock = threading.Lock()
+        self._generator_cache: OrderedDict[str, tuple[tuple[int, int], TextGenerator]] = OrderedDict()
+        self._max_cached_generators = 4
+
+    def _sanitize_rel_path(self, raw_ref: Any) -> str:
+        if not raw_ref:
+            return ""
+        text = str(raw_ref)
+        try:
+            rel = Path(text).resolve().relative_to(self.checkpoints_dir.resolve()).as_posix()
+            return rel
+        except ValueError:
+            return Path(text).name if "/" in text or "\\" in text else text
+
+    def _get_cached_generator(self, ckpt_id: str) -> tuple[TextGenerator, bool]:
+        ckpt_dir = self._resolve_checkpoint_path(ckpt_id)
+        tok_path = resolve_tokenizer_path(ckpt_dir)
+        sig = (
+            (ckpt_dir / "weights.npz").stat().st_mtime_ns,
+            tok_path.stat().st_mtime_ns,
+        )
+        with self._gen_cache_lock:
+            entry = self._generator_cache.get(ckpt_id)
+            if entry is not None and entry[0] == sig:
+                self._generator_cache.move_to_end(ckpt_id)
+                return entry[1], True
+
+        # Load outside lock or update cleanly so corrupt files do not poison cache.
+        loaded_gen = TextGenerator.from_checkpoint(ckpt_dir, tokenizer_path=tok_path)
+        with self._gen_cache_lock:
+            existing = self._generator_cache.get(ckpt_id)
+            if existing is not None and existing[0] == sig:
+                self._generator_cache.move_to_end(ckpt_id)
+                return existing[1], True
+            self._generator_cache[ckpt_id] = (sig, loaded_gen)
+            self._generator_cache.move_to_end(ckpt_id)
+            while len(self._generator_cache) > self._max_cached_generators:
+                self._generator_cache.popitem(last=False)
+        return loaded_gen, False
 
     def _resolve_checkpoint_path(self, checkpoint_id: str) -> Path:
         clean = checkpoint_id.strip().strip("/")
@@ -115,8 +157,15 @@ class ObservatoryState:
         return found
 
     def list_experiments(self) -> dict[str, Any]:
-        records = self.registry.load_all()
+        records = []
+        for rec in self.registry.load_all():
+            clean_rec = dict(rec)
+            clean_rec["checkpoint_ref"] = self._sanitize_rel_path(clean_rec.get("checkpoint_ref", ""))
+            records.append(clean_rec)
         best_reg = self.registry.best_by_val_loss()
+        if best_reg is not None:
+            best_reg = dict(best_reg)
+            best_reg["checkpoint_ref"] = self._sanitize_rel_path(best_reg.get("checkpoint_ref", ""))
         bench_path = self.repo_root / "experiments" / "phase3_generalization_benchmark.json"
         benchmark_runs: list[dict[str, Any]] = []
         if bench_path.exists():
@@ -182,31 +231,101 @@ class ObservatoryState:
         out["checkpoint_meta"] = meta
         return out
 
+    @staticmethod
+    def _parse_int_bound(val: Any, name: str, lo: int, hi: int) -> int:
+        if isinstance(val, bool):
+            raise ValueError(f"{name} must be an integer, got boolean")
+        try:
+            num = int(val)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"{name} must be an integer") from exc
+        if not (lo <= num <= hi):
+            raise ValueError(f"{name} must be between {lo} and {hi}, got {num}")
+        return num
+
+    @staticmethod
+    def _parse_float_bound(val: Any, name: str, lo: float, hi: float) -> float:
+        if isinstance(val, bool):
+            raise ValueError(f"{name} must be a number, got boolean")
+        try:
+            num = float(val)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"{name} must be numeric") from exc
+        if not math.isfinite(num) or not (lo <= num <= hi):
+            raise ValueError(f"{name} must be finite and between {lo} and {hi}, got {num}")
+        return num
+
     def generate_text_payload(self, payload: dict[str, Any]) -> dict[str, Any]:
         ckpt_id = str(payload.get("checkpoint_id", "")).strip()
         if not ckpt_id:
             raise ValueError("checkpoint_id is required")
-        ckpt_dir = self._resolve_checkpoint_path(ckpt_id)
-        generator = TextGenerator.from_checkpoint(ckpt_dir)
-        prompt = str(payload.get("prompt", "<|bos|>the small cat"))
-        max_tokens = max(1, min(int(payload.get("max_new_tokens", 36)), 96))
-        temperature = max(0.0, min(float(payload.get("temperature", 0.0)), 3.0))
-        top_k = max(0, min(int(payload.get("top_k", 0)), generator.tokenizer.vocab_size))
-        stop_on_eos = bool(payload.get("stop_on_eos", True))
-        seed = int(payload.get("seed", 42))
 
-        gen_cfg = GenerationConfig(
-            max_new_tokens=max_tokens,
-            temperature=temperature,
-            top_k=top_k,
-            stop_on_eos=stop_on_eos,
-            seed=seed,
-            top_candidates=5,
-        )
-        result = generator.generate(prompt, config=gen_cfg)
-        out = result.to_dict(include_steps=True)
-        out["checkpoint_id"] = ckpt_id
-        return out
+        if "prompt" not in payload or not isinstance(payload["prompt"], str):
+            raise ValueError("prompt must be a string")
+        raw_prompt = payload["prompt"]
+        if not raw_prompt.strip():
+            raise ValueError("Prompt cannot be empty.")
+        if len(raw_prompt) > 8192:
+            raise ValueError("Prompt exceeds maximum length of 8192 characters.")
+
+        max_tokens = self._parse_int_bound(payload.get("max_new_tokens", 36), "max_new_tokens", 1, 96)
+        temperature = self._parse_float_bound(payload.get("temperature", 0.7), "temperature", 0.0, 2.5)
+        seed = self._parse_int_bound(payload.get("seed", 42), "seed", 0, 2_147_483_647)
+
+        raw_stop_eos = payload.get("stop_on_eos", True)
+        raw_auto_bos = payload.get("auto_bos", False)
+        raw_show_probs = payload.get("show_token_probs", True)
+        if not all(isinstance(flag, bool) for flag in (raw_stop_eos, raw_auto_bos, raw_show_probs)):
+            raise ValueError("stop_on_eos, auto_bos, and show_token_probs must be booleans")
+
+        if not self._gen_exec_lock.acquire(blocking=False):
+            raise RuntimeError("Generation request already in progress; please wait for completion.")
+
+        try:
+            generator, cache_hit = self._get_cached_generator(ckpt_id)
+            vocab_sz = generator.tokenizer.vocab_size
+            top_k = self._parse_int_bound(payload.get("top_k", 0), "top_k", 0, vocab_sz)
+
+            bos_tok = (
+                generator.tokenizer.id_to_special.get(generator.tokenizer.bos_token_id)
+                if generator.tokenizer.bos_token_id is not None
+                else None
+            )
+            if raw_auto_bos and bos_tok and not raw_prompt.startswith(bos_tok):
+                effective_prompt = f"{bos_tok}{raw_prompt}"
+                bos_prepended = True
+            else:
+                effective_prompt = raw_prompt
+                bos_prepended = False
+
+            gen_cfg = GenerationConfig(
+                max_new_tokens=max_tokens,
+                temperature=temperature,
+                top_k=top_k,
+                stop_on_eos=raw_stop_eos,
+                seed=seed,
+                top_candidates=5,
+            )
+            result = generator.generate(effective_prompt, config=gen_cfg)
+            max_seq = generator.model.config.max_seq_len
+            prompt_len = len(result.prompt_ids)
+
+            out = result.to_dict(include_steps=raw_show_probs)
+            out["checkpoint_id"] = ckpt_id
+            out["checkpoint_dir"] = ckpt_id
+            out["raw_prompt"] = raw_prompt
+            out["effective_prompt"] = effective_prompt
+            out["bos_prepended"] = bos_prepended
+            out["show_token_probs"] = raw_show_probs
+            out["cache_hit"] = cache_hit
+            out["max_seq_len"] = max_seq
+            out["prompt_token_count"] = prompt_len
+            out["context_window_used"] = min(prompt_len, max_seq)
+            out["prompt_truncated"] = prompt_len > max_seq
+            out["special_tokens"] = sorted(generator.tokenizer.special_tokens.keys())
+            return out
+        finally:
+            self._gen_exec_lock.release()
 
     def start_generalization_run(self, payload: dict[str, Any]) -> str:
         with self._train_lock:
