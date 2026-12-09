@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from typing import Any
 
 import numpy as np
 
@@ -105,3 +106,46 @@ class AdamW:
 
             step_update = self.lr * m_hat / (np.sqrt(v_hat) + self.eps)
             p.data = p.data - np.asarray(step_update, dtype=p.dtype)
+
+    def state_dict(self) -> dict[str, Any]:
+        """Return serializable optimizer configuration, step count, and moment buffers."""
+        return {
+            "optimizer": "adamw",
+            "lr": float(self.lr),
+            "betas": [float(self.beta1), float(self.beta2)],
+            "eps": float(self.eps),
+            "weight_decay": float(self.weight_decay),
+            "decay_1d": bool(self.decay_1d),
+            "t": int(self.t),
+            "moments": {
+                (p.label or f"param_{idx}"): {
+                    "m": self._m[idx].copy(),
+                    "v": self._v[idx].copy(),
+                }
+                for idx, p in enumerate(self.params)
+            },
+        }
+
+    def load_state_dict(self, state: dict[str, Any]) -> None:
+        """Restore optimizer step count, hyperparameters, and exact moment arrays."""
+        if state.get("optimizer") != "adamw":
+            raise ValueError(f"Expected adamw optimizer state, got {state.get('optimizer')!r}")
+        self.lr = float(state["lr"])
+        betas = state["betas"]
+        self.beta1 = float(betas[0])
+        self.beta2 = float(betas[1])
+        self.eps = float(state["eps"])
+        self.weight_decay = float(state["weight_decay"])
+        self.decay_1d = bool(state["decay_1d"])
+        self.t = int(state["t"])
+        moments = state["moments"]
+        for idx, p in enumerate(self.params):
+            key = p.label or f"param_{idx}"
+            if key not in moments:
+                raise ValueError(f"Missing optimizer state for parameter {key!r}")
+            m_arr = np.asarray(moments[key]["m"], dtype=p.dtype)
+            v_arr = np.asarray(moments[key]["v"], dtype=p.dtype)
+            if m_arr.shape != p.shape or v_arr.shape != p.shape:
+                raise ValueError(f"Optimizer moment shape mismatch for {key!r}: expected {p.shape}")
+            self._m[idx] = m_arr.copy()
+            self._v[idx] = v_arr.copy()

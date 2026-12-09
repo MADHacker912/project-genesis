@@ -13,6 +13,7 @@ from typing import Any
 import numpy as np
 
 from genesis.autograd.tensor import cross_entropy
+from genesis.engine.checkpoints import save_full_checkpoint
 from genesis.engine.optimizers import AdamW, clip_grad_norm
 from genesis.engine.schedules import cosine_lr
 from genesis.evaluation.datasets import (
@@ -27,6 +28,7 @@ from genesis.evaluation.evaluator import (
     analyze_sequence_lengths,
     evaluate_documents,
 )
+from genesis.evaluation.registry import ExperimentRecord, ExperimentRegistry
 from genesis.models.transformer import DecoderOnlyTransformer, TransformerConfig
 from genesis.tokenizer.bpe import ByteLevelBPETokenizer
 
@@ -127,6 +129,8 @@ def run_generalization_experiment(
     split: DatasetSplit,
     tokenizer: ByteLevelBPETokenizer | None = None,
     checkpoint_dir: Path | None = None,
+    registry: ExperimentRegistry | None = None,
+    report_dir: Path | None = None,
 ) -> GeneralizationResult:
     """Train and strictly evaluate a model across train, validation, and held-out test splits."""
     split.assert_no_leakage(check_normalized=True)
@@ -200,6 +204,7 @@ def run_generalization_experiment(
     best_val_loss = init_va.loss
     best_val_step = 0
     best_snapshot = model.snapshot_weights()
+    best_opt_state = optimizer.state_dict()
     no_improve_count = 0
     early_stopped = False
     steps_done = 0
@@ -254,6 +259,7 @@ def run_generalization_experiment(
                     best_val_loss = va_ev.loss
                     best_val_step = step
                     best_snapshot = model.snapshot_weights()
+                    best_opt_state = optimizer.state_dict()
                     no_improve_count = 0
                 else:
                     no_improve_count += 1
@@ -266,6 +272,7 @@ def run_generalization_experiment(
         tracemalloc.stop()
 
     final_snap = model.snapshot_weights()
+    final_opt_state = optimizer.state_dict()
     final_tr = evaluate_documents(model, tr_docs, seq_len=config.seq_len, batch_size=config.batch_size, train_token_vocab=train_vocab, split_name="train")
     final_va = evaluate_documents(model, va_docs, seq_len=config.seq_len, batch_size=config.batch_size, train_token_vocab=train_vocab, split_name="validation")
     final_te = evaluate_documents(model, te_docs, seq_len=config.seq_len, batch_size=config.batch_size, train_token_vocab=train_vocab, split_name="test")
@@ -283,17 +290,45 @@ def run_generalization_experiment(
 
     if checkpoint_dir is not None:
         tok.save(checkpoint_dir / "tokenizer.json")
-        model.save_checkpoint(
+        optimizer.load_state_dict(best_opt_state)
+        save_full_checkpoint(
             checkpoint_dir / "best",
-            metadata={"experiment_id": config.experiment_id, "step": best_val_step, "val_loss": best_va.loss, "test_loss": best_te.loss},
+            model=model,
+            tokenizer=tok,
+            step=best_val_step,
+            seed=config.seed,
+            dataset_id=active_split.dataset_id,
+            dataset_hash=active_split.dataset_hash,
+            training_config=config.to_dict(),
+            optimizer=optimizer,
+            extra_metadata={
+                "experiment_id": config.experiment_id,
+                "val_loss": best_va.loss,
+                "test_loss": best_te.loss,
+                "is_best_val": True,
+            },
         )
         _restore_snapshot(model, final_snap)
-        model.save_checkpoint(
+        optimizer.load_state_dict(final_opt_state)
+        save_full_checkpoint(
             checkpoint_dir / "latest",
-            metadata={"experiment_id": config.experiment_id, "step": steps_done, "val_loss": final_va.loss, "test_loss": final_te.loss},
+            model=model,
+            tokenizer=tok,
+            step=steps_done,
+            seed=config.seed,
+            dataset_id=active_split.dataset_id,
+            dataset_hash=active_split.dataset_hash,
+            training_config=config.to_dict(),
+            optimizer=optimizer,
+            extra_metadata={
+                "experiment_id": config.experiment_id,
+                "val_loss": final_va.loss,
+                "test_loss": final_te.loss,
+                "is_best_val": bool(best_val_step == steps_done),
+            },
         )
 
-    return GeneralizationResult(
+    result = GeneralizationResult(
         config=config.to_dict(),
         dataset=active_split.to_dict(),
         dataset_stats=stats.to_dict(),
@@ -318,6 +353,17 @@ def run_generalization_experiment(
         elapsed_sec=round(elapsed_sec, 3),
         peak_traced_mib=round(peak_bytes / (1024.0 * 1024.0), 2),
     )
+
+    if registry is not None:
+        ckpt_ref = str(checkpoint_dir / "best") if checkpoint_dir is not None else ""
+        rec = ExperimentRecord.from_generalization_result(
+            result,
+            tokenizer_version=f"byte_level_bpe_v1.0_V{tok.vocab_size}",
+            checkpoint_ref=ckpt_ref,
+        )
+        registry.register(rec, report_dir=report_dir)
+
+    return result
 
 
 def run_controlled_generalization_suite(

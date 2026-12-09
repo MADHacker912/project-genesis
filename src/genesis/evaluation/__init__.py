@@ -34,12 +34,15 @@ from genesis.evaluation.metrics import (
     token_accuracy,
     top_k_accuracy,
 )
+from genesis.evaluation.registry import ExperimentRecord, ExperimentRegistry
 
 __all__ = [
     "DataLeakageError",
     "DatasetSplit",
     "DatasetStats",
     "EvaluationReport",
+    "ExperimentRecord",
+    "ExperimentRegistry",
     "GeneralizationConfig",
     "GeneralizationResult",
     "SplitEvalResult",
