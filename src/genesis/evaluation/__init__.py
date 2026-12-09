@@ -21,6 +21,12 @@ from genesis.evaluation.evaluator import (
     evaluate_model_on_split,
     evaluate_token_stream,
 )
+from genesis.evaluation.experiments import (
+    GeneralizationConfig,
+    GeneralizationResult,
+    run_controlled_generalization_suite,
+    run_generalization_experiment,
+)
 from genesis.evaluation.metrics import (
     cross_entropy_from_logits,
     cross_entropy_stats,
@@ -34,6 +40,8 @@ __all__ = [
     "DatasetSplit",
     "DatasetStats",
     "EvaluationReport",
+    "GeneralizationConfig",
+    "GeneralizationResult",
     "SplitEvalResult",
     "analyze_sequence_lengths",
     "assert_no_data_leakage",
@@ -47,6 +55,8 @@ __all__ = [
     "evaluate_model_on_split",
     "evaluate_token_stream",
     "perplexity_from_loss",
+    "run_controlled_generalization_suite",
+    "run_generalization_experiment",
     "sha256_ids",
     "sha256_text",
     "split_documents",

@@ -17,6 +17,10 @@ from numpy.typing import ArrayLike, DTypeLike
 _GRAD_ENABLED: bool = True
 
 
+def _noop_backward() -> None:
+    return None
+
+
 def is_grad_enabled() -> bool:
     """Return True when reverse-mode autograd graph recording is active."""
     return _GRAD_ENABLED
@@ -88,7 +92,12 @@ class Tensor:
         )
         self._prev: tuple[Tensor, ...] = _children if effective_req else ()
         self._op: str = _op if effective_req else ""
-        self._backward: Callable[[], None] = lambda: None
+        self._backward: Callable[[], None] = _noop_backward
+
+    def _set_backward(self, fn: Callable[[], None]) -> None:
+        """Bind backward closure only when tracking gradients to avoid cyclic retention."""
+        if self.requires_grad:
+            self._backward = fn
 
     @property
     def shape(self) -> tuple[int, ...]:
@@ -156,7 +165,7 @@ class Tensor:
             if rhs.requires_grad:
                 rhs._accumulate_grad(_unbroadcast(out.grad, rhs.shape))
 
-        out._backward = _backward
+        out._set_backward(_backward)
         return out
 
     def __radd__(self, other: Tensor | ArrayLike) -> Tensor:
@@ -176,7 +185,7 @@ class Tensor:
             if self.requires_grad:
                 self._accumulate_grad(-out.grad)
 
-        out._backward = _backward
+        out._set_backward(_backward)
         return out
 
     def __sub__(self, other: Tensor | ArrayLike) -> Tensor:
@@ -202,7 +211,7 @@ class Tensor:
             if rhs.requires_grad:
                 rhs._accumulate_grad(_unbroadcast(out.grad * self.data, rhs.shape))
 
-        out._backward = _backward
+        out._set_backward(_backward)
         return out
 
     def __rmul__(self, other: Tensor | ArrayLike) -> Tensor:
@@ -226,7 +235,7 @@ class Tensor:
                 d_rhs = -out.grad * self.data / (rhs.data * rhs.data)
                 rhs._accumulate_grad(_unbroadcast(d_rhs, rhs.shape))
 
-        out._backward = _backward
+        out._set_backward(_backward)
         return out
 
     def __rtruediv__(self, other: Tensor | ArrayLike) -> Tensor:
@@ -255,7 +264,7 @@ class Tensor:
                 lhs_t = np.swapaxes(self.data, -1, -2)
                 rhs._accumulate_grad(_unbroadcast(lhs_t @ out.grad, rhs.shape))
 
-        out._backward = _backward
+        out._set_backward(_backward)
         return out
 
     def transpose(self, *axes: int) -> Tensor:
@@ -278,7 +287,7 @@ class Tensor:
                 inv = np.argsort(perm)
                 self._accumulate_grad(np.transpose(out.grad, axes=inv))
 
-        out._backward = _backward
+        out._set_backward(_backward)
         return out
 
     def swapaxes(self, axis1: int, axis2: int) -> Tensor:
@@ -295,7 +304,7 @@ class Tensor:
             if self.requires_grad:
                 self._accumulate_grad(np.swapaxes(out.grad, axis1, axis2))
 
-        out._backward = _backward
+        out._set_backward(_backward)
         return out
 
     def reshape(self, *shape: int) -> Tensor:
@@ -314,7 +323,7 @@ class Tensor:
             if self.requires_grad:
                 self._accumulate_grad(np.reshape(out.grad, orig_shape))
 
-        out._backward = _backward
+        out._set_backward(_backward)
         return out
 
     def __getitem__(self, key: Any) -> Tensor:
@@ -333,7 +342,7 @@ class Tensor:
                 np.add.at(d_self, key, out.grad)
                 self._accumulate_grad(d_self)
 
-        out._backward = _backward
+        out._set_backward(_backward)
         return out
 
     def masked_fill(self, mask: np.ndarray, value: float) -> Tensor:
@@ -353,7 +362,7 @@ class Tensor:
                     np.where(bool_mask, np.asarray(0.0, dtype=self.data.dtype), out.grad)
                 )
 
-        out._backward = _backward
+        out._set_backward(_backward)
         return out
 
     def sqrt(self) -> Tensor:
@@ -371,7 +380,7 @@ class Tensor:
             if self.requires_grad:
                 self._accumulate_grad(out.grad * (0.5 / s))
 
-        out._backward = _backward
+        out._set_backward(_backward)
         return out
 
     def rsqrt(self) -> Tensor:
@@ -389,7 +398,7 @@ class Tensor:
             if self.requires_grad:
                 self._accumulate_grad(out.grad * (-0.5 * (inv_s * inv_s * inv_s)))
 
-        out._backward = _backward
+        out._set_backward(_backward)
         return out
 
     def softmax(self, axis: int = -1) -> Tensor:
@@ -410,7 +419,7 @@ class Tensor:
                 dot = np.sum(out.grad * probs, axis=axis, keepdims=True)
                 self._accumulate_grad(probs * (out.grad - dot))
 
-        out._backward = _backward
+        out._set_backward(_backward)
         return out
 
     def sum(
@@ -439,7 +448,7 @@ class Tensor:
                 np.broadcast_to(grad, self.shape).astype(self.data.dtype, copy=False)
             )
 
-        out._backward = _backward
+        out._set_backward(_backward)
         return out
 
     def mean(
@@ -464,7 +473,7 @@ class Tensor:
             if self.requires_grad:
                 self._accumulate_grad(out.grad * mask.astype(self.data.dtype))
 
-        out._backward = _backward
+        out._set_backward(_backward)
         return out
 
     def tanh(self) -> Tensor:
@@ -482,7 +491,7 @@ class Tensor:
             if self.requires_grad:
                 self._accumulate_grad(out.grad * (1.0 - t * t))
 
-        out._backward = _backward
+        out._set_backward(_backward)
         return out
 
     def sigmoid(self) -> Tensor:
@@ -500,7 +509,7 @@ class Tensor:
             if self.requires_grad:
                 self._accumulate_grad(out.grad * s * (1.0 - s))
 
-        out._backward = _backward
+        out._set_backward(_backward)
         return out
 
     def silu(self) -> Tensor:
@@ -520,7 +529,7 @@ class Tensor:
                 grad_silu = s + y * (1.0 - s)
                 self._accumulate_grad(out.grad * grad_silu)
 
-        out._backward = _backward
+        out._set_backward(_backward)
         return out
 
     def exp(self) -> Tensor:
@@ -538,7 +547,7 @@ class Tensor:
             if self.requires_grad:
                 self._accumulate_grad(out.grad * e)
 
-        out._backward = _backward
+        out._set_backward(_backward)
         return out
 
     def log(self) -> Tensor:
@@ -555,7 +564,7 @@ class Tensor:
             if self.requires_grad:
                 self._accumulate_grad(out.grad / self.data)
 
-        out._backward = _backward
+        out._set_backward(_backward)
         return out
 
     def backward(self, grad: np.ndarray | None = None) -> None:
@@ -635,7 +644,7 @@ def binary_cross_entropy_with_logits(
             n = max(x.size, 1)
             logits._accumulate_grad(out.grad * ((probs - target_arr) / float(n)))
 
-    out._backward = _backward
+    out._set_backward(_backward)
     return out
 
 
@@ -666,7 +675,7 @@ def concatenate(tensors: Iterable[Tensor], axis: int = -1) -> Tensor:
                 t._accumulate_grad(out.grad[tuple(slc)])
             offset += sz
 
-    out._backward = _backward
+    out._set_backward(_backward)
     return out
 
 
@@ -688,11 +697,15 @@ def embedding_lookup(weight: Tensor, indices: np.ndarray) -> Tensor:
             np.add.at(d_weight, idx_arr, out.grad)
             weight._accumulate_grad(d_weight)
 
-    out._backward = _backward
+    out._set_backward(_backward)
     return out
 
 
-def cross_entropy(logits: Tensor, targets: Iterable[int] | np.ndarray) -> Tensor:
+def cross_entropy(
+    logits: Tensor,
+    targets: Iterable[int] | np.ndarray,
+    ignore_index: int | None = None,
+) -> Tensor:
     """Numerically stable multi-class cross-entropy from logits of shape (B, C)."""
     if logits.ndim != 2:
         raise ValueError(f"Expected 2D logits (batch, classes), got shape {logits.shape}")
@@ -702,15 +715,27 @@ def cross_entropy(logits: Tensor, targets: Iterable[int] | np.ndarray) -> Tensor
             f"Expected targets of shape ({logits.shape[0]},), got {target_idx.shape}"
         )
 
+    batch_n = logits.shape[0]
+    if ignore_index is None:
+        valid_mask = np.ones((batch_n,), dtype=bool)
+        safe_targets = target_idx
+    else:
+        valid_mask = target_idx != ignore_index
+        safe_targets = np.where(valid_mask, target_idx, 0)
+
+    valid_count = int(np.sum(valid_mask))
+    if valid_count == 0:
+        raise ValueError("cross_entropy received zero non-ignored target tokens")
+
     shifted = logits.data - np.max(logits.data, axis=-1, keepdims=True)
     exp_s = np.exp(shifted)
     sum_exp = np.sum(exp_s, axis=-1, keepdims=True)
     probs = exp_s / sum_exp
     log_probs = shifted - np.log(sum_exp)
 
-    batch_n = logits.shape[0]
-    nll = -log_probs[np.arange(batch_n), target_idx]
-    loss_val = float(np.mean(nll))
+    nll = -log_probs[np.arange(batch_n), safe_targets]
+    nll = np.where(valid_mask, nll, 0.0)
+    loss_val = float(np.sum(nll) / float(valid_count))
 
     out = Tensor(
         np.asarray(loss_val, dtype=logits.dtype),
@@ -724,11 +749,13 @@ def cross_entropy(logits: Tensor, targets: Iterable[int] | np.ndarray) -> Tensor
         assert out.grad is not None
         if logits.requires_grad:
             d_logits = probs.copy()
-            d_logits[np.arange(batch_n), target_idx] -= 1.0
-            d_logits /= float(batch_n)
+            d_logits[np.arange(batch_n), safe_targets] -= 1.0
+            if ignore_index is not None:
+                d_logits *= valid_mask[:, None].astype(d_logits.dtype)
+            d_logits /= float(valid_count)
             logits._accumulate_grad(out.grad * d_logits)
 
-    out._backward = _backward
+    out._set_backward(_backward)
     return out
 
 
@@ -759,7 +786,7 @@ def concatenate(tensors: Iterable[Tensor], axis: int = -1) -> Tensor:
                 t._accumulate_grad(out.grad[tuple(slc)])
             offset += sz
 
-    out._backward = _backward
+    out._set_backward(_backward)
     return out
 
 
@@ -781,5 +808,5 @@ def embedding_lookup(weight: Tensor, indices: np.ndarray) -> Tensor:
             np.add.at(d_weight, idx_arr, out.grad)
             weight._accumulate_grad(d_weight)
 
-    out._backward = _backward
+    out._set_backward(_backward)
     return out

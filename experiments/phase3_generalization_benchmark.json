@@ -1,0 +1,5624 @@
+{
+  "schema_version": "1.0",
+  "suite_name": "phase3_controlled_generalization_suite",
+  "seed": 42,
+  "shared_dataset_id": "compositional_stories_n450",
+  "shared_dataset_hash": "7827e097e7834e6eb70cfcb367b0abc4babbd066134b8ae5ebbef50983f2ce12",
+  "shared_tokenizer_vocab_size": 384,
+  "total_suite_elapsed_sec": 793.35,
+  "experiments": [
+    {
+      "config": {
+        "experiment_id": "baseline_2L_d64_T32_120steps",
+        "vocab_size": 384,
+        "n_layers": 2,
+        "n_heads": 4,
+        "d_model": 64,
+        "seq_len": 32,
+        "batch_size": 8,
+        "steps": 120,
+        "lr": 0.003,
+        "min_lr": 0.0003,
+        "warmup_steps": 12,
+        "weight_decay": 0.01,
+        "dropout": 0.0,
+        "grad_clip": 1.0,
+        "eval_interval": 30,
+        "early_stopping_patience": 0,
+        "min_delta": 0.001,
+        "seed": 42,
+        "max_train_docs": null
+      },
+      "dataset": {
+        "dataset_id": "compositional_stories_n450",
+        "seed": 42,
+        "split_ratios": [
+          0.6978,
+          0.1511,
+          0.1511
+        ],
+        "counts": {
+          "train_docs": 314,
+          "val_docs": 68,
+          "test_docs": 68
+        },
+        "hashes": {
+          "dataset_sha256": "7827e097e7834e6eb70cfcb367b0abc4babbd066134b8ae5ebbef50983f2ce12",
+          "train_sha256": "5579320d7108b8a2e7f8fd785da2374125afe72bb15023c37eecaf933bf1df8d",
+          "val_sha256": "abbc231fbcf95860783040d42e0f1eb7793b9b4659c5aecb175f54ca0e2aa898",
+          "test_sha256": "2d97e632118c7cd24bfae7a8025b08a72b49461acd4aa9650f73aa5195996c1d"
+        },
+        "probe_prompt": "<|bos|>the small cat"
+      },
+      "dataset_stats": {
+        "dataset_id": "compositional_stories_n450",
+        "vocab_size": 384,
+        "train_docs_total": 314,
+        "train_docs_unique": 314,
+        "val_docs_total": 68,
+        "val_docs_unique": 68,
+        "test_docs_total": 68,
+        "test_docs_unique": 68,
+        "train_tokens": 15163,
+        "val_tokens": 3357,
+        "test_tokens": 3341,
+        "train_unique_tokens": 117,
+        "active_vocab_ratio": 0.304688,
+        "val_unseen_tokens": [],
+        "test_unseen_tokens": [],
+        "val_unseen_bigram_rate": 0.0,
+        "test_unseen_bigram_rate": 0.0,
+        "mean_train_doc_tokens": 48.29,
+        "min_train_doc_tokens": 33,
+        "max_train_doc_tokens": 61,
+        "leak_free": true
+      },
+      "parameter_count": 125248,
+      "steps_completed": 120,
+      "early_stopped": false,
+      "best_val_step": 120,
+      "best_val_loss": 0.841774,
+      "final_train": {
+        "split_name": "train",
+        "loss": 0.856837,
+        "perplexity": 2.3557,
+        "token_accuracy": 0.845107,
+        "top5_accuracy": 0.9536,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.584642,
+        "mean_entropy": 2.09736,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_val": {
+        "split_name": "validation",
+        "loss": 0.841774,
+        "perplexity": 2.3205,
+        "token_accuracy": 0.847066,
+        "top5_accuracy": 0.959258,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.583488,
+        "mean_entropy": 2.107826,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_test": {
+        "split_name": "test",
+        "loss": 0.856958,
+        "perplexity": 2.356,
+        "token_accuracy": 0.84143,
+        "top5_accuracy": 0.947754,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.582455,
+        "mean_entropy": 2.106023,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_train": {
+        "split_name": "train",
+        "loss": 0.856837,
+        "perplexity": 2.3557,
+        "token_accuracy": 0.845107,
+        "top5_accuracy": 0.9536,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.584642,
+        "mean_entropy": 2.09736,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_val": {
+        "split_name": "validation",
+        "loss": 0.841774,
+        "perplexity": 2.3205,
+        "token_accuracy": 0.847066,
+        "top5_accuracy": 0.959258,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.583488,
+        "mean_entropy": 2.107826,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_test": {
+        "split_name": "test",
+        "loss": 0.856958,
+        "perplexity": 2.356,
+        "token_accuracy": 0.84143,
+        "top5_accuracy": 0.947754,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.582455,
+        "mean_entropy": 2.106023,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "train_val_gap_final": -0.015063,
+      "train_test_gap_final": 0.000121,
+      "train_test_gap_best_ckpt": 0.000121,
+      "sequence_length_analysis": [
+        {
+          "context_length": 4,
+          "loss": 1.813958,
+          "perplexity": 6.1347,
+          "token_accuracy": 0.569508,
+          "top5_accuracy": 0.827681,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 8,
+          "loss": 1.358909,
+          "perplexity": 3.8919,
+          "token_accuracy": 0.696914,
+          "top5_accuracy": 0.88787,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 16,
+          "loss": 1.00311,
+          "perplexity": 2.7267,
+          "token_accuracy": 0.796517,
+          "top5_accuracy": 0.930034,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 24,
+          "loss": 0.8818,
+          "perplexity": 2.4152,
+          "token_accuracy": 0.831347,
+          "top5_accuracy": 0.942866,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 32,
+          "loss": 0.856958,
+          "perplexity": 2.356,
+          "token_accuracy": 0.84143,
+          "top5_accuracy": 0.947754,
+          "num_tokens": 3273
+        }
+      ],
+      "eval_curve": [
+        {
+          "step": 0,
+          "train_loss": 5.966282,
+          "val_loss": 5.966948,
+          "train_acc": 0.002172,
+          "val_acc": 0.002128
+        },
+        {
+          "step": 30,
+          "train_loss": 3.447726,
+          "val_loss": 3.466148,
+          "train_acc": 0.319888,
+          "val_acc": 0.319854
+        },
+        {
+          "step": 60,
+          "train_loss": 1.73623,
+          "val_loss": 1.75165,
+          "train_acc": 0.680422,
+          "val_acc": 0.670417
+        },
+        {
+          "step": 90,
+          "train_loss": 1.035493,
+          "val_loss": 1.043902,
+          "train_acc": 0.809805,
+          "val_acc": 0.813621
+        },
+        {
+          "step": 120,
+          "train_loss": 0.84283,
+          "val_loss": 0.841774,
+          "train_acc": 0.845796,
+          "val_acc": 0.847066
+        }
+      ],
+      "sample_generation": "<|bos|>the small cat stepped softly past the cedar gate beside the silver river while tiny stars faded s",
+      "avg_tokens_per_sec": 1508.6,
+      "elapsed_sec": 20.363,
+      "peak_traced_mib": 291.14
+    },
+    {
+      "config": {
+        "experiment_id": "duration_60steps",
+        "vocab_size": 384,
+        "n_layers": 2,
+        "n_heads": 4,
+        "d_model": 64,
+        "seq_len": 32,
+        "batch_size": 8,
+        "steps": 60,
+        "lr": 0.003,
+        "min_lr": 0.0003,
+        "warmup_steps": 12,
+        "weight_decay": 0.01,
+        "dropout": 0.0,
+        "grad_clip": 1.0,
+        "eval_interval": 20,
+        "early_stopping_patience": 0,
+        "min_delta": 0.001,
+        "seed": 42,
+        "max_train_docs": null
+      },
+      "dataset": {
+        "dataset_id": "compositional_stories_n450",
+        "seed": 42,
+        "split_ratios": [
+          0.6978,
+          0.1511,
+          0.1511
+        ],
+        "counts": {
+          "train_docs": 314,
+          "val_docs": 68,
+          "test_docs": 68
+        },
+        "hashes": {
+          "dataset_sha256": "7827e097e7834e6eb70cfcb367b0abc4babbd066134b8ae5ebbef50983f2ce12",
+          "train_sha256": "5579320d7108b8a2e7f8fd785da2374125afe72bb15023c37eecaf933bf1df8d",
+          "val_sha256": "abbc231fbcf95860783040d42e0f1eb7793b9b4659c5aecb175f54ca0e2aa898",
+          "test_sha256": "2d97e632118c7cd24bfae7a8025b08a72b49461acd4aa9650f73aa5195996c1d"
+        },
+        "probe_prompt": "<|bos|>the small cat"
+      },
+      "dataset_stats": {
+        "dataset_id": "compositional_stories_n450",
+        "vocab_size": 384,
+        "train_docs_total": 314,
+        "train_docs_unique": 314,
+        "val_docs_total": 68,
+        "val_docs_unique": 68,
+        "test_docs_total": 68,
+        "test_docs_unique": 68,
+        "train_tokens": 15163,
+        "val_tokens": 3357,
+        "test_tokens": 3341,
+        "train_unique_tokens": 117,
+        "active_vocab_ratio": 0.304688,
+        "val_unseen_tokens": [],
+        "test_unseen_tokens": [],
+        "val_unseen_bigram_rate": 0.0,
+        "test_unseen_bigram_rate": 0.0,
+        "mean_train_doc_tokens": 48.29,
+        "min_train_doc_tokens": 33,
+        "max_train_doc_tokens": 61,
+        "leak_free": true
+      },
+      "parameter_count": 125248,
+      "steps_completed": 60,
+      "early_stopped": false,
+      "best_val_step": 60,
+      "best_val_loss": 2.660106,
+      "final_train": {
+        "split_name": "train",
+        "loss": 2.647952,
+        "perplexity": 14.1251,
+        "token_accuracy": 0.488181,
+        "top5_accuracy": 0.777359,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.124345,
+        "mean_entropy": 4.475001,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_val": {
+        "split_name": "validation",
+        "loss": 2.660106,
+        "perplexity": 14.2978,
+        "token_accuracy": 0.479173,
+        "top5_accuracy": 0.775616,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.121628,
+        "mean_entropy": 4.487139,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_test": {
+        "split_name": "test",
+        "loss": 2.666808,
+        "perplexity": 14.394,
+        "token_accuracy": 0.480293,
+        "top5_accuracy": 0.773297,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.121495,
+        "mean_entropy": 4.475236,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_train": {
+        "split_name": "train",
+        "loss": 2.647952,
+        "perplexity": 14.1251,
+        "token_accuracy": 0.488181,
+        "top5_accuracy": 0.777359,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.124345,
+        "mean_entropy": 4.475001,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_val": {
+        "split_name": "validation",
+        "loss": 2.660106,
+        "perplexity": 14.2978,
+        "token_accuracy": 0.479173,
+        "top5_accuracy": 0.775616,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.121628,
+        "mean_entropy": 4.487139,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_test": {
+        "split_name": "test",
+        "loss": 2.666808,
+        "perplexity": 14.394,
+        "token_accuracy": 0.480293,
+        "top5_accuracy": 0.773297,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.121495,
+        "mean_entropy": 4.475236,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "train_val_gap_final": 0.012154,
+      "train_test_gap_final": 0.018856,
+      "train_test_gap_best_ckpt": 0.018856,
+      "sequence_length_analysis": [
+        {
+          "context_length": 4,
+          "loss": 3.019671,
+          "perplexity": 20.4845,
+          "token_accuracy": 0.373969,
+          "top5_accuracy": 0.664222,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 8,
+          "loss": 2.850308,
+          "perplexity": 17.2931,
+          "token_accuracy": 0.434158,
+          "top5_accuracy": 0.715246,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 16,
+          "loss": 2.713442,
+          "perplexity": 15.0811,
+          "token_accuracy": 0.473877,
+          "top5_accuracy": 0.75802,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 24,
+          "loss": 2.662132,
+          "perplexity": 14.3268,
+          "token_accuracy": 0.487626,
+          "top5_accuracy": 0.780018,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 32,
+          "loss": 2.666808,
+          "perplexity": 14.394,
+          "token_accuracy": 0.480293,
+          "top5_accuracy": 0.773297,
+          "num_tokens": 3273
+        }
+      ],
+      "eval_curve": [
+        {
+          "step": 0,
+          "train_loss": 5.966282,
+          "val_loss": 5.966948,
+          "train_acc": 0.002172,
+          "val_acc": 0.002128
+        },
+        {
+          "step": 20,
+          "train_loss": 4.158846,
+          "val_loss": 4.175063,
+          "train_acc": 0.237357,
+          "val_acc": 0.236242
+        },
+        {
+          "step": 40,
+          "train_loss": 3.036246,
+          "val_loss": 3.066052,
+          "train_acc": 0.400248,
+          "val_acc": 0.384311
+        },
+        {
+          "step": 60,
+          "train_loss": 2.637572,
+          "val_loss": 2.660106,
+          "train_acc": 0.490847,
+          "val_acc": 0.479173
+        }
+      ],
+      "sample_generation": "<|bos|>the small cat stararararararararararararararar the silver moondddd",
+      "avg_tokens_per_sec": 1144.6,
+      "elapsed_sec": 13.419,
+      "peak_traced_mib": 259.73
+    },
+    {
+      "config": {
+        "experiment_id": "duration_240steps",
+        "vocab_size": 384,
+        "n_layers": 2,
+        "n_heads": 4,
+        "d_model": 64,
+        "seq_len": 32,
+        "batch_size": 8,
+        "steps": 240,
+        "lr": 0.003,
+        "min_lr": 0.0003,
+        "warmup_steps": 12,
+        "weight_decay": 0.01,
+        "dropout": 0.0,
+        "grad_clip": 1.0,
+        "eval_interval": 40,
+        "early_stopping_patience": 0,
+        "min_delta": 0.001,
+        "seed": 42,
+        "max_train_docs": null
+      },
+      "dataset": {
+        "dataset_id": "compositional_stories_n450",
+        "seed": 42,
+        "split_ratios": [
+          0.6978,
+          0.1511,
+          0.1511
+        ],
+        "counts": {
+          "train_docs": 314,
+          "val_docs": 68,
+          "test_docs": 68
+        },
+        "hashes": {
+          "dataset_sha256": "7827e097e7834e6eb70cfcb367b0abc4babbd066134b8ae5ebbef50983f2ce12",
+          "train_sha256": "5579320d7108b8a2e7f8fd785da2374125afe72bb15023c37eecaf933bf1df8d",
+          "val_sha256": "abbc231fbcf95860783040d42e0f1eb7793b9b4659c5aecb175f54ca0e2aa898",
+          "test_sha256": "2d97e632118c7cd24bfae7a8025b08a72b49461acd4aa9650f73aa5195996c1d"
+        },
+        "probe_prompt": "<|bos|>the small cat"
+      },
+      "dataset_stats": {
+        "dataset_id": "compositional_stories_n450",
+        "vocab_size": 384,
+        "train_docs_total": 314,
+        "train_docs_unique": 314,
+        "val_docs_total": 68,
+        "val_docs_unique": 68,
+        "test_docs_total": 68,
+        "test_docs_unique": 68,
+        "train_tokens": 15163,
+        "val_tokens": 3357,
+        "test_tokens": 3341,
+        "train_unique_tokens": 117,
+        "active_vocab_ratio": 0.304688,
+        "val_unseen_tokens": [],
+        "test_unseen_tokens": [],
+        "val_unseen_bigram_rate": 0.0,
+        "test_unseen_bigram_rate": 0.0,
+        "mean_train_doc_tokens": 48.29,
+        "min_train_doc_tokens": 33,
+        "max_train_doc_tokens": 61,
+        "leak_free": true
+      },
+      "parameter_count": 125248,
+      "steps_completed": 240,
+      "early_stopped": false,
+      "best_val_step": 240,
+      "best_val_loss": 0.402787,
+      "final_train": {
+        "split_name": "train",
+        "loss": 0.445833,
+        "perplexity": 1.5618,
+        "token_accuracy": 0.874739,
+        "top5_accuracy": 0.965856,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.823129,
+        "mean_entropy": 0.633398,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_val": {
+        "split_name": "validation",
+        "loss": 0.402787,
+        "perplexity": 1.496,
+        "token_accuracy": 0.883247,
+        "top5_accuracy": 0.973548,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.831566,
+        "mean_entropy": 0.625835,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_test": {
+        "split_name": "test",
+        "loss": 0.446823,
+        "perplexity": 1.5633,
+        "token_accuracy": 0.874427,
+        "top5_accuracy": 0.961503,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.822366,
+        "mean_entropy": 0.633571,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_train": {
+        "split_name": "train",
+        "loss": 0.445833,
+        "perplexity": 1.5618,
+        "token_accuracy": 0.874739,
+        "top5_accuracy": 0.965856,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.823129,
+        "mean_entropy": 0.633398,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_val": {
+        "split_name": "validation",
+        "loss": 0.402787,
+        "perplexity": 1.496,
+        "token_accuracy": 0.883247,
+        "top5_accuracy": 0.973548,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.831566,
+        "mean_entropy": 0.625835,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_test": {
+        "split_name": "test",
+        "loss": 0.446823,
+        "perplexity": 1.5633,
+        "token_accuracy": 0.874427,
+        "top5_accuracy": 0.961503,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.822366,
+        "mean_entropy": 0.633571,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "train_val_gap_final": -0.043046,
+      "train_test_gap_final": 0.00099,
+      "train_test_gap_best_ckpt": 0.00099,
+      "sequence_length_analysis": [
+        {
+          "context_length": 4,
+          "loss": 1.56471,
+          "perplexity": 4.7813,
+          "token_accuracy": 0.619615,
+          "top5_accuracy": 0.837764,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 8,
+          "loss": 1.013929,
+          "perplexity": 2.7564,
+          "token_accuracy": 0.744882,
+          "top5_accuracy": 0.903147,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 16,
+          "loss": 0.611565,
+          "perplexity": 1.8433,
+          "token_accuracy": 0.833792,
+          "top5_accuracy": 0.94531,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 24,
+          "loss": 0.481468,
+          "perplexity": 1.6184,
+          "token_accuracy": 0.871372,
+          "top5_accuracy": 0.957531,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 32,
+          "loss": 0.446823,
+          "perplexity": 1.5633,
+          "token_accuracy": 0.874427,
+          "top5_accuracy": 0.961503,
+          "num_tokens": 3273
+        }
+      ],
+      "eval_curve": [
+        {
+          "step": 0,
+          "train_loss": 5.966282,
+          "val_loss": 5.966948,
+          "train_acc": 0.002172,
+          "val_acc": 0.002128
+        },
+        {
+          "step": 40,
+          "train_loss": 2.717408,
+          "val_loss": 2.746891,
+          "train_acc": 0.434378,
+          "val_acc": 0.422013
+        },
+        {
+          "step": 80,
+          "train_loss": 0.940313,
+          "val_loss": 0.966035,
+          "train_acc": 0.807943,
+          "val_acc": 0.807844
+        },
+        {
+          "step": 120,
+          "train_loss": 0.551343,
+          "val_loss": 0.529034,
+          "train_acc": 0.860999,
+          "val_acc": 0.861964
+        },
+        {
+          "step": 160,
+          "train_loss": 0.505252,
+          "val_loss": 0.473012,
+          "train_acc": 0.86162,
+          "val_acc": 0.876254
+        },
+        {
+          "step": 200,
+          "train_loss": 0.475166,
+          "val_loss": 0.44201,
+          "train_acc": 0.864102,
+          "val_acc": 0.871998
+        },
+        {
+          "step": 240,
+          "train_loss": 0.440091,
+          "val_loss": 0.402787,
+          "train_acc": 0.872789,
+          "val_acc": 0.883247
+        }
+      ],
+      "sample_generation": "<|bos|>the small cat stepped softly around the quiet pond behind the stone wall and found",
+      "avg_tokens_per_sec": 1701.9,
+      "elapsed_sec": 36.102,
+      "peak_traced_mib": 427.95
+    },
+    {
+      "config": {
+        "experiment_id": "early_stop_patience2",
+        "vocab_size": 384,
+        "n_layers": 2,
+        "n_heads": 4,
+        "d_model": 64,
+        "seq_len": 32,
+        "batch_size": 8,
+        "steps": 240,
+        "lr": 0.003,
+        "min_lr": 0.0003,
+        "warmup_steps": 12,
+        "weight_decay": 0.01,
+        "dropout": 0.0,
+        "grad_clip": 1.0,
+        "eval_interval": 20,
+        "early_stopping_patience": 2,
+        "min_delta": 0.001,
+        "seed": 42,
+        "max_train_docs": null
+      },
+      "dataset": {
+        "dataset_id": "compositional_stories_n450",
+        "seed": 42,
+        "split_ratios": [
+          0.6978,
+          0.1511,
+          0.1511
+        ],
+        "counts": {
+          "train_docs": 314,
+          "val_docs": 68,
+          "test_docs": 68
+        },
+        "hashes": {
+          "dataset_sha256": "7827e097e7834e6eb70cfcb367b0abc4babbd066134b8ae5ebbef50983f2ce12",
+          "train_sha256": "5579320d7108b8a2e7f8fd785da2374125afe72bb15023c37eecaf933bf1df8d",
+          "val_sha256": "abbc231fbcf95860783040d42e0f1eb7793b9b4659c5aecb175f54ca0e2aa898",
+          "test_sha256": "2d97e632118c7cd24bfae7a8025b08a72b49461acd4aa9650f73aa5195996c1d"
+        },
+        "probe_prompt": "<|bos|>the small cat"
+      },
+      "dataset_stats": {
+        "dataset_id": "compositional_stories_n450",
+        "vocab_size": 384,
+        "train_docs_total": 314,
+        "train_docs_unique": 314,
+        "val_docs_total": 68,
+        "val_docs_unique": 68,
+        "test_docs_total": 68,
+        "test_docs_unique": 68,
+        "train_tokens": 15163,
+        "val_tokens": 3357,
+        "test_tokens": 3341,
+        "train_unique_tokens": 117,
+        "active_vocab_ratio": 0.304688,
+        "val_unseen_tokens": [],
+        "test_unseen_tokens": [],
+        "val_unseen_bigram_rate": 0.0,
+        "test_unseen_bigram_rate": 0.0,
+        "mean_train_doc_tokens": 48.29,
+        "min_train_doc_tokens": 33,
+        "max_train_doc_tokens": 61,
+        "leak_free": true
+      },
+      "parameter_count": 125248,
+      "steps_completed": 240,
+      "early_stopped": false,
+      "best_val_step": 240,
+      "best_val_loss": 0.402787,
+      "final_train": {
+        "split_name": "train",
+        "loss": 0.445833,
+        "perplexity": 1.5618,
+        "token_accuracy": 0.874739,
+        "top5_accuracy": 0.965856,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.823129,
+        "mean_entropy": 0.633398,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_val": {
+        "split_name": "validation",
+        "loss": 0.402787,
+        "perplexity": 1.496,
+        "token_accuracy": 0.883247,
+        "top5_accuracy": 0.973548,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.831566,
+        "mean_entropy": 0.625835,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_test": {
+        "split_name": "test",
+        "loss": 0.446823,
+        "perplexity": 1.5633,
+        "token_accuracy": 0.874427,
+        "top5_accuracy": 0.961503,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.822366,
+        "mean_entropy": 0.633571,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_train": {
+        "split_name": "train",
+        "loss": 0.445833,
+        "perplexity": 1.5618,
+        "token_accuracy": 0.874739,
+        "top5_accuracy": 0.965856,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.823129,
+        "mean_entropy": 0.633398,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_val": {
+        "split_name": "validation",
+        "loss": 0.402787,
+        "perplexity": 1.496,
+        "token_accuracy": 0.883247,
+        "top5_accuracy": 0.973548,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.831566,
+        "mean_entropy": 0.625835,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_test": {
+        "split_name": "test",
+        "loss": 0.446823,
+        "perplexity": 1.5633,
+        "token_accuracy": 0.874427,
+        "top5_accuracy": 0.961503,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.822366,
+        "mean_entropy": 0.633571,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "train_val_gap_final": -0.043046,
+      "train_test_gap_final": 0.00099,
+      "train_test_gap_best_ckpt": 0.00099,
+      "sequence_length_analysis": [
+        {
+          "context_length": 4,
+          "loss": 1.56471,
+          "perplexity": 4.7813,
+          "token_accuracy": 0.619615,
+          "top5_accuracy": 0.837764,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 8,
+          "loss": 1.013929,
+          "perplexity": 2.7564,
+          "token_accuracy": 0.744882,
+          "top5_accuracy": 0.903147,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 16,
+          "loss": 0.611565,
+          "perplexity": 1.8433,
+          "token_accuracy": 0.833792,
+          "top5_accuracy": 0.94531,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 24,
+          "loss": 0.481468,
+          "perplexity": 1.6184,
+          "token_accuracy": 0.871372,
+          "top5_accuracy": 0.957531,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 32,
+          "loss": 0.446823,
+          "perplexity": 1.5633,
+          "token_accuracy": 0.874427,
+          "top5_accuracy": 0.961503,
+          "num_tokens": 3273
+        }
+      ],
+      "eval_curve": [
+        {
+          "step": 0,
+          "train_loss": 5.966282,
+          "val_loss": 5.966948,
+          "train_acc": 0.002172,
+          "val_acc": 0.002128
+        },
+        {
+          "step": 20,
+          "train_loss": 4.150436,
+          "val_loss": 4.166945,
+          "train_acc": 0.239218,
+          "val_acc": 0.239282
+        },
+        {
+          "step": 40,
+          "train_loss": 2.717408,
+          "val_loss": 2.746891,
+          "train_acc": 0.434378,
+          "val_acc": 0.422013
+        },
+        {
+          "step": 60,
+          "train_loss": 1.55692,
+          "val_loss": 1.567852,
+          "train_acc": 0.718275,
+          "val_acc": 0.712679
+        },
+        {
+          "step": 80,
+          "train_loss": 0.940313,
+          "val_loss": 0.966035,
+          "train_acc": 0.807943,
+          "val_acc": 0.807844
+        },
+        {
+          "step": 100,
+          "train_loss": 0.683052,
+          "val_loss": 0.660861,
+          "train_acc": 0.83897,
+          "val_acc": 0.844634
+        },
+        {
+          "step": 120,
+          "train_loss": 0.551343,
+          "val_loss": 0.529034,
+          "train_acc": 0.860999,
+          "val_acc": 0.861964
+        },
+        {
+          "step": 140,
+          "train_loss": 0.533228,
+          "val_loss": 0.501879,
+          "train_acc": 0.854483,
+          "val_acc": 0.861052
+        },
+        {
+          "step": 160,
+          "train_loss": 0.505252,
+          "val_loss": 0.473012,
+          "train_acc": 0.86162,
+          "val_acc": 0.876254
+        },
+        {
+          "step": 180,
+          "train_loss": 0.483536,
+          "val_loss": 0.447481,
+          "train_acc": 0.869066,
+          "val_acc": 0.878078
+        },
+        {
+          "step": 200,
+          "train_loss": 0.475166,
+          "val_loss": 0.44201,
+          "train_acc": 0.864102,
+          "val_acc": 0.871998
+        },
+        {
+          "step": 220,
+          "train_loss": 0.450887,
+          "val_loss": 0.416276,
+          "train_acc": 0.872789,
+          "val_acc": 0.880207
+        },
+        {
+          "step": 240,
+          "train_loss": 0.440091,
+          "val_loss": 0.402787,
+          "train_acc": 0.872789,
+          "val_acc": 0.883247
+        }
+      ],
+      "sample_generation": "<|bos|>the small cat stepped softly around the quiet pond behind the stone wall and found",
+      "avg_tokens_per_sec": 1050.9,
+      "elapsed_sec": 58.462,
+      "peak_traced_mib": 386.81
+    },
+    {
+      "config": {
+        "experiment_id": "lr_1e-3",
+        "vocab_size": 384,
+        "n_layers": 2,
+        "n_heads": 4,
+        "d_model": 64,
+        "seq_len": 32,
+        "batch_size": 8,
+        "steps": 120,
+        "lr": 0.001,
+        "min_lr": 0.0001,
+        "warmup_steps": 12,
+        "weight_decay": 0.01,
+        "dropout": 0.0,
+        "grad_clip": 1.0,
+        "eval_interval": 30,
+        "early_stopping_patience": 0,
+        "min_delta": 0.001,
+        "seed": 42,
+        "max_train_docs": null
+      },
+      "dataset": {
+        "dataset_id": "compositional_stories_n450",
+        "seed": 42,
+        "split_ratios": [
+          0.6978,
+          0.1511,
+          0.1511
+        ],
+        "counts": {
+          "train_docs": 314,
+          "val_docs": 68,
+          "test_docs": 68
+        },
+        "hashes": {
+          "dataset_sha256": "7827e097e7834e6eb70cfcb367b0abc4babbd066134b8ae5ebbef50983f2ce12",
+          "train_sha256": "5579320d7108b8a2e7f8fd785da2374125afe72bb15023c37eecaf933bf1df8d",
+          "val_sha256": "abbc231fbcf95860783040d42e0f1eb7793b9b4659c5aecb175f54ca0e2aa898",
+          "test_sha256": "2d97e632118c7cd24bfae7a8025b08a72b49461acd4aa9650f73aa5195996c1d"
+        },
+        "probe_prompt": "<|bos|>the small cat"
+      },
+      "dataset_stats": {
+        "dataset_id": "compositional_stories_n450",
+        "vocab_size": 384,
+        "train_docs_total": 314,
+        "train_docs_unique": 314,
+        "val_docs_total": 68,
+        "val_docs_unique": 68,
+        "test_docs_total": 68,
+        "test_docs_unique": 68,
+        "train_tokens": 15163,
+        "val_tokens": 3357,
+        "test_tokens": 3341,
+        "train_unique_tokens": 117,
+        "active_vocab_ratio": 0.304688,
+        "val_unseen_tokens": [],
+        "test_unseen_tokens": [],
+        "val_unseen_bigram_rate": 0.0,
+        "test_unseen_bigram_rate": 0.0,
+        "mean_train_doc_tokens": 48.29,
+        "min_train_doc_tokens": 33,
+        "max_train_doc_tokens": 61,
+        "leak_free": true
+      },
+      "parameter_count": 125248,
+      "steps_completed": 120,
+      "early_stopped": false,
+      "best_val_step": 120,
+      "best_val_loss": 3.114562,
+      "final_train": {
+        "split_name": "train",
+        "loss": 3.106745,
+        "perplexity": 22.3482,
+        "token_accuracy": 0.500034,
+        "top5_accuracy": 0.755135,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.069458,
+        "mean_entropy": 5.015996,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_val": {
+        "split_name": "validation",
+        "loss": 3.114562,
+        "perplexity": 22.5236,
+        "token_accuracy": 0.498936,
+        "top5_accuracy": 0.7519,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.068485,
+        "mean_entropy": 5.019146,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_test": {
+        "split_name": "test",
+        "loss": 3.117119,
+        "perplexity": 22.5812,
+        "token_accuracy": 0.490681,
+        "top5_accuracy": 0.751604,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.068476,
+        "mean_entropy": 5.012318,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_train": {
+        "split_name": "train",
+        "loss": 3.106745,
+        "perplexity": 22.3482,
+        "token_accuracy": 0.500034,
+        "top5_accuracy": 0.755135,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.069458,
+        "mean_entropy": 5.015996,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_val": {
+        "split_name": "validation",
+        "loss": 3.114562,
+        "perplexity": 22.5236,
+        "token_accuracy": 0.498936,
+        "top5_accuracy": 0.7519,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.068485,
+        "mean_entropy": 5.019146,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_test": {
+        "split_name": "test",
+        "loss": 3.117119,
+        "perplexity": 22.5812,
+        "token_accuracy": 0.490681,
+        "top5_accuracy": 0.751604,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.068476,
+        "mean_entropy": 5.012318,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "train_val_gap_final": 0.007817,
+      "train_test_gap_final": 0.010374,
+      "train_test_gap_best_ckpt": 0.010374,
+      "sequence_length_analysis": [
+        {
+          "context_length": 4,
+          "loss": 3.377383,
+          "perplexity": 29.294,
+          "token_accuracy": 0.405133,
+          "top5_accuracy": 0.663611,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 8,
+          "loss": 3.247823,
+          "perplexity": 25.7343,
+          "token_accuracy": 0.461962,
+          "top5_accuracy": 0.712191,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 16,
+          "loss": 3.150888,
+          "perplexity": 23.3568,
+          "token_accuracy": 0.50168,
+          "top5_accuracy": 0.74091,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 24,
+          "loss": 3.119064,
+          "perplexity": 22.6252,
+          "token_accuracy": 0.503208,
+          "top5_accuracy": 0.756187,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 32,
+          "loss": 3.117119,
+          "perplexity": 22.5812,
+          "token_accuracy": 0.490681,
+          "top5_accuracy": 0.751604,
+          "num_tokens": 3273
+        }
+      ],
+      "eval_curve": [
+        {
+          "step": 0,
+          "train_loss": 5.966282,
+          "val_loss": 5.966948,
+          "train_acc": 0.002172,
+          "val_acc": 0.002128
+        },
+        {
+          "step": 30,
+          "train_loss": 4.579447,
+          "val_loss": 4.592725,
+          "train_acc": 0.192988,
+          "val_acc": 0.191244
+        },
+        {
+          "step": 60,
+          "train_loss": 3.724413,
+          "val_loss": 3.737506,
+          "train_acc": 0.369842,
+          "val_acc": 0.37367
+        },
+        {
+          "step": 90,
+          "train_loss": 3.277943,
+          "val_loss": 3.291663,
+          "train_acc": 0.454545,
+          "val_acc": 0.454849
+        },
+        {
+          "step": 120,
+          "train_loss": 3.095784,
+          "val_loss": 3.114562,
+          "train_acc": 0.506981,
+          "val_acc": 0.498936
+        }
+      ],
+      "sample_generation": "<|bos|>the small cat starsh watcccccccched the silver river while tiny stars",
+      "avg_tokens_per_sec": 1161.7,
+      "elapsed_sec": 26.444,
+      "peak_traced_mib": 374.88
+    },
+    {
+      "config": {
+        "experiment_id": "lr_6e-3",
+        "vocab_size": 384,
+        "n_layers": 2,
+        "n_heads": 4,
+        "d_model": 64,
+        "seq_len": 32,
+        "batch_size": 8,
+        "steps": 120,
+        "lr": 0.006,
+        "min_lr": 0.0006,
+        "warmup_steps": 12,
+        "weight_decay": 0.01,
+        "dropout": 0.0,
+        "grad_clip": 1.0,
+        "eval_interval": 30,
+        "early_stopping_patience": 0,
+        "min_delta": 0.001,
+        "seed": 42,
+        "max_train_docs": null
+      },
+      "dataset": {
+        "dataset_id": "compositional_stories_n450",
+        "seed": 42,
+        "split_ratios": [
+          0.6978,
+          0.1511,
+          0.1511
+        ],
+        "counts": {
+          "train_docs": 314,
+          "val_docs": 68,
+          "test_docs": 68
+        },
+        "hashes": {
+          "dataset_sha256": "7827e097e7834e6eb70cfcb367b0abc4babbd066134b8ae5ebbef50983f2ce12",
+          "train_sha256": "5579320d7108b8a2e7f8fd785da2374125afe72bb15023c37eecaf933bf1df8d",
+          "val_sha256": "abbc231fbcf95860783040d42e0f1eb7793b9b4659c5aecb175f54ca0e2aa898",
+          "test_sha256": "2d97e632118c7cd24bfae7a8025b08a72b49461acd4aa9650f73aa5195996c1d"
+        },
+        "probe_prompt": "<|bos|>the small cat"
+      },
+      "dataset_stats": {
+        "dataset_id": "compositional_stories_n450",
+        "vocab_size": 384,
+        "train_docs_total": 314,
+        "train_docs_unique": 314,
+        "val_docs_total": 68,
+        "val_docs_unique": 68,
+        "test_docs_total": 68,
+        "test_docs_unique": 68,
+        "train_tokens": 15163,
+        "val_tokens": 3357,
+        "test_tokens": 3341,
+        "train_unique_tokens": 117,
+        "active_vocab_ratio": 0.304688,
+        "val_unseen_tokens": [],
+        "test_unseen_tokens": [],
+        "val_unseen_bigram_rate": 0.0,
+        "test_unseen_bigram_rate": 0.0,
+        "mean_train_doc_tokens": 48.29,
+        "min_train_doc_tokens": 33,
+        "max_train_doc_tokens": 61,
+        "leak_free": true
+      },
+      "parameter_count": 125248,
+      "steps_completed": 120,
+      "early_stopped": false,
+      "best_val_step": 120,
+      "best_val_loss": 0.488848,
+      "final_train": {
+        "split_name": "train",
+        "loss": 0.508868,
+        "perplexity": 1.6634,
+        "token_accuracy": 0.864368,
+        "top5_accuracy": 0.955418,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.799529,
+        "mean_entropy": 0.705039,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_val": {
+        "split_name": "validation",
+        "loss": 0.488848,
+        "perplexity": 1.6304,
+        "token_accuracy": 0.868653,
+        "top5_accuracy": 0.958042,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.80691,
+        "mean_entropy": 0.692763,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_test": {
+        "split_name": "test",
+        "loss": 0.518823,
+        "perplexity": 1.68,
+        "token_accuracy": 0.863123,
+        "top5_accuracy": 0.95081,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.797926,
+        "mean_entropy": 0.709174,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_train": {
+        "split_name": "train",
+        "loss": 0.508868,
+        "perplexity": 1.6634,
+        "token_accuracy": 0.864368,
+        "top5_accuracy": 0.955418,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.799529,
+        "mean_entropy": 0.705039,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_val": {
+        "split_name": "validation",
+        "loss": 0.488848,
+        "perplexity": 1.6304,
+        "token_accuracy": 0.868653,
+        "top5_accuracy": 0.958042,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.80691,
+        "mean_entropy": 0.692763,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_test": {
+        "split_name": "test",
+        "loss": 0.518823,
+        "perplexity": 1.68,
+        "token_accuracy": 0.863123,
+        "top5_accuracy": 0.95081,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.797926,
+        "mean_entropy": 0.709174,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "train_val_gap_final": -0.02002,
+      "train_test_gap_final": 0.009955,
+      "train_test_gap_best_ckpt": 0.009955,
+      "sequence_length_analysis": [
+        {
+          "context_length": 4,
+          "loss": 1.715211,
+          "perplexity": 5.5578,
+          "token_accuracy": 0.61106,
+          "top5_accuracy": 0.812405,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 8,
+          "loss": 1.105048,
+          "perplexity": 3.0194,
+          "token_accuracy": 0.735716,
+          "top5_accuracy": 0.889093,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 16,
+          "loss": 0.663951,
+          "perplexity": 1.9425,
+          "token_accuracy": 0.825542,
+          "top5_accuracy": 0.9392,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 24,
+          "loss": 0.5538,
+          "perplexity": 1.7399,
+          "token_accuracy": 0.853957,
+          "top5_accuracy": 0.950199,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 32,
+          "loss": 0.518823,
+          "perplexity": 1.68,
+          "token_accuracy": 0.863123,
+          "top5_accuracy": 0.95081,
+          "num_tokens": 3273
+        }
+      ],
+      "eval_curve": [
+        {
+          "step": 0,
+          "train_loss": 5.966282,
+          "val_loss": 5.966948,
+          "train_acc": 0.002172,
+          "val_acc": 0.002128
+        },
+        {
+          "step": 30,
+          "train_loss": 2.484846,
+          "val_loss": 2.49806,
+          "train_acc": 0.430655,
+          "val_acc": 0.426269
+        },
+        {
+          "step": 60,
+          "train_loss": 0.824535,
+          "val_loss": 0.820263,
+          "train_acc": 0.799566,
+          "val_acc": 0.813317
+        },
+        {
+          "step": 90,
+          "train_loss": 0.587114,
+          "val_loss": 0.599141,
+          "train_acc": 0.860689,
+          "val_acc": 0.863788
+        },
+        {
+          "step": 120,
+          "train_loss": 0.497896,
+          "val_loss": 0.488848,
+          "train_acc": 0.864412,
+          "val_acc": 0.868653
+        }
+      ],
+      "sample_generation": "<|bos|>the small cat stepped softly past the cedar gate beside the silver river while bright birds sang a",
+      "avg_tokens_per_sec": 737.0,
+      "elapsed_sec": 41.681,
+      "peak_traced_mib": 367.03
+    },
+    {
+      "config": {
+        "experiment_id": "weight_decay_0.0",
+        "vocab_size": 384,
+        "n_layers": 2,
+        "n_heads": 4,
+        "d_model": 64,
+        "seq_len": 32,
+        "batch_size": 8,
+        "steps": 120,
+        "lr": 0.003,
+        "min_lr": 0.0003,
+        "warmup_steps": 12,
+        "weight_decay": 0.0,
+        "dropout": 0.0,
+        "grad_clip": 1.0,
+        "eval_interval": 30,
+        "early_stopping_patience": 0,
+        "min_delta": 0.001,
+        "seed": 42,
+        "max_train_docs": null
+      },
+      "dataset": {
+        "dataset_id": "compositional_stories_n450",
+        "seed": 42,
+        "split_ratios": [
+          0.6978,
+          0.1511,
+          0.1511
+        ],
+        "counts": {
+          "train_docs": 314,
+          "val_docs": 68,
+          "test_docs": 68
+        },
+        "hashes": {
+          "dataset_sha256": "7827e097e7834e6eb70cfcb367b0abc4babbd066134b8ae5ebbef50983f2ce12",
+          "train_sha256": "5579320d7108b8a2e7f8fd785da2374125afe72bb15023c37eecaf933bf1df8d",
+          "val_sha256": "abbc231fbcf95860783040d42e0f1eb7793b9b4659c5aecb175f54ca0e2aa898",
+          "test_sha256": "2d97e632118c7cd24bfae7a8025b08a72b49461acd4aa9650f73aa5195996c1d"
+        },
+        "probe_prompt": "<|bos|>the small cat"
+      },
+      "dataset_stats": {
+        "dataset_id": "compositional_stories_n450",
+        "vocab_size": 384,
+        "train_docs_total": 314,
+        "train_docs_unique": 314,
+        "val_docs_total": 68,
+        "val_docs_unique": 68,
+        "test_docs_total": 68,
+        "test_docs_unique": 68,
+        "train_tokens": 15163,
+        "val_tokens": 3357,
+        "test_tokens": 3341,
+        "train_unique_tokens": 117,
+        "active_vocab_ratio": 0.304688,
+        "val_unseen_tokens": [],
+        "test_unseen_tokens": [],
+        "val_unseen_bigram_rate": 0.0,
+        "test_unseen_bigram_rate": 0.0,
+        "mean_train_doc_tokens": 48.29,
+        "min_train_doc_tokens": 33,
+        "max_train_doc_tokens": 61,
+        "leak_free": true
+      },
+      "parameter_count": 125248,
+      "steps_completed": 120,
+      "early_stopped": false,
+      "best_val_step": 120,
+      "best_val_loss": 0.840421,
+      "final_train": {
+        "split_name": "train",
+        "loss": 0.855578,
+        "perplexity": 2.3527,
+        "token_accuracy": 0.845646,
+        "top5_accuracy": 0.952993,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.585274,
+        "mean_entropy": 2.093638,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_val": {
+        "split_name": "validation",
+        "loss": 0.840421,
+        "perplexity": 2.3173,
+        "token_accuracy": 0.847066,
+        "top5_accuracy": 0.958954,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.584147,
+        "mean_entropy": 2.104029,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_test": {
+        "split_name": "test",
+        "loss": 0.855673,
+        "perplexity": 2.353,
+        "token_accuracy": 0.841735,
+        "top5_accuracy": 0.947449,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.583095,
+        "mean_entropy": 2.102278,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_train": {
+        "split_name": "train",
+        "loss": 0.855578,
+        "perplexity": 2.3527,
+        "token_accuracy": 0.845646,
+        "top5_accuracy": 0.952993,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.585274,
+        "mean_entropy": 2.093638,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_val": {
+        "split_name": "validation",
+        "loss": 0.840421,
+        "perplexity": 2.3173,
+        "token_accuracy": 0.847066,
+        "top5_accuracy": 0.958954,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.584147,
+        "mean_entropy": 2.104029,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_test": {
+        "split_name": "test",
+        "loss": 0.855673,
+        "perplexity": 2.353,
+        "token_accuracy": 0.841735,
+        "top5_accuracy": 0.947449,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.583095,
+        "mean_entropy": 2.102278,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "train_val_gap_final": -0.015157,
+      "train_test_gap_final": 9.5e-05,
+      "train_test_gap_best_ckpt": 9.5e-05,
+      "sequence_length_analysis": [
+        {
+          "context_length": 4,
+          "loss": 1.813411,
+          "perplexity": 6.1313,
+          "token_accuracy": 0.569508,
+          "top5_accuracy": 0.82707,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 8,
+          "loss": 1.358009,
+          "perplexity": 3.8884,
+          "token_accuracy": 0.696914,
+          "top5_accuracy": 0.886648,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 16,
+          "loss": 1.001966,
+          "perplexity": 2.7236,
+          "token_accuracy": 0.796822,
+          "top5_accuracy": 0.929423,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 24,
+          "loss": 0.880581,
+          "perplexity": 2.4123,
+          "token_accuracy": 0.831347,
+          "top5_accuracy": 0.94256,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 32,
+          "loss": 0.855673,
+          "perplexity": 2.353,
+          "token_accuracy": 0.841735,
+          "top5_accuracy": 0.947449,
+          "num_tokens": 3273
+        }
+      ],
+      "eval_curve": [
+        {
+          "step": 0,
+          "train_loss": 5.966282,
+          "val_loss": 5.966948,
+          "train_acc": 0.002172,
+          "val_acc": 0.002128
+        },
+        {
+          "step": 30,
+          "train_loss": 3.44708,
+          "val_loss": 3.465502,
+          "train_acc": 0.319888,
+          "val_acc": 0.319854
+        },
+        {
+          "step": 60,
+          "train_loss": 1.734593,
+          "val_loss": 1.749991,
+          "train_acc": 0.680422,
+          "val_acc": 0.670721
+        },
+        {
+          "step": 90,
+          "train_loss": 1.033991,
+          "val_loss": 1.042327,
+          "train_acc": 0.809805,
+          "val_acc": 0.813317
+        },
+        {
+          "step": 120,
+          "train_loss": 0.841568,
+          "val_loss": 0.840421,
+          "train_acc": 0.846416,
+          "val_acc": 0.847066
+        }
+      ],
+      "sample_generation": "<|bos|>the small cat stepped softly past the cedar gate beside the silver river while tiny stars faded s",
+      "avg_tokens_per_sec": 485.5,
+      "elapsed_sec": 63.27,
+      "peak_traced_mib": 382.81
+    },
+    {
+      "config": {
+        "experiment_id": "weight_decay_0.10",
+        "vocab_size": 384,
+        "n_layers": 2,
+        "n_heads": 4,
+        "d_model": 64,
+        "seq_len": 32,
+        "batch_size": 8,
+        "steps": 120,
+        "lr": 0.003,
+        "min_lr": 0.0003,
+        "warmup_steps": 12,
+        "weight_decay": 0.1,
+        "dropout": 0.0,
+        "grad_clip": 1.0,
+        "eval_interval": 30,
+        "early_stopping_patience": 0,
+        "min_delta": 0.001,
+        "seed": 42,
+        "max_train_docs": null
+      },
+      "dataset": {
+        "dataset_id": "compositional_stories_n450",
+        "seed": 42,
+        "split_ratios": [
+          0.6978,
+          0.1511,
+          0.1511
+        ],
+        "counts": {
+          "train_docs": 314,
+          "val_docs": 68,
+          "test_docs": 68
+        },
+        "hashes": {
+          "dataset_sha256": "7827e097e7834e6eb70cfcb367b0abc4babbd066134b8ae5ebbef50983f2ce12",
+          "train_sha256": "5579320d7108b8a2e7f8fd785da2374125afe72bb15023c37eecaf933bf1df8d",
+          "val_sha256": "abbc231fbcf95860783040d42e0f1eb7793b9b4659c5aecb175f54ca0e2aa898",
+          "test_sha256": "2d97e632118c7cd24bfae7a8025b08a72b49461acd4aa9650f73aa5195996c1d"
+        },
+        "probe_prompt": "<|bos|>the small cat"
+      },
+      "dataset_stats": {
+        "dataset_id": "compositional_stories_n450",
+        "vocab_size": 384,
+        "train_docs_total": 314,
+        "train_docs_unique": 314,
+        "val_docs_total": 68,
+        "val_docs_unique": 68,
+        "test_docs_total": 68,
+        "test_docs_unique": 68,
+        "train_tokens": 15163,
+        "val_tokens": 3357,
+        "test_tokens": 3341,
+        "train_unique_tokens": 117,
+        "active_vocab_ratio": 0.304688,
+        "val_unseen_tokens": [],
+        "test_unseen_tokens": [],
+        "val_unseen_bigram_rate": 0.0,
+        "test_unseen_bigram_rate": 0.0,
+        "mean_train_doc_tokens": 48.29,
+        "min_train_doc_tokens": 33,
+        "max_train_doc_tokens": 61,
+        "leak_free": true
+      },
+      "parameter_count": 125248,
+      "steps_completed": 120,
+      "early_stopped": false,
+      "best_val_step": 120,
+      "best_val_loss": 0.854083,
+      "final_train": {
+        "split_name": "train",
+        "loss": 0.868281,
+        "perplexity": 2.3828,
+        "token_accuracy": 0.843963,
+        "top5_accuracy": 0.953936,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.578951,
+        "mean_entropy": 2.130893,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_val": {
+        "split_name": "validation",
+        "loss": 0.854083,
+        "perplexity": 2.3492,
+        "token_accuracy": 0.844634,
+        "top5_accuracy": 0.959866,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.577541,
+        "mean_entropy": 2.142046,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_test": {
+        "split_name": "test",
+        "loss": 0.868629,
+        "perplexity": 2.3836,
+        "token_accuracy": 0.840208,
+        "top5_accuracy": 0.947754,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.576676,
+        "mean_entropy": 2.139748,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_train": {
+        "split_name": "train",
+        "loss": 0.868281,
+        "perplexity": 2.3828,
+        "token_accuracy": 0.843963,
+        "top5_accuracy": 0.953936,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.578951,
+        "mean_entropy": 2.130893,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_val": {
+        "split_name": "validation",
+        "loss": 0.854083,
+        "perplexity": 2.3492,
+        "token_accuracy": 0.844634,
+        "top5_accuracy": 0.959866,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.577541,
+        "mean_entropy": 2.142046,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_test": {
+        "split_name": "test",
+        "loss": 0.868629,
+        "perplexity": 2.3836,
+        "token_accuracy": 0.840208,
+        "top5_accuracy": 0.947754,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.576676,
+        "mean_entropy": 2.139748,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "train_val_gap_final": -0.014198,
+      "train_test_gap_final": 0.000348,
+      "train_test_gap_best_ckpt": 0.000348,
+      "sequence_length_analysis": [
+        {
+          "context_length": 4,
+          "loss": 1.818913,
+          "perplexity": 6.1652,
+          "token_accuracy": 0.571341,
+          "top5_accuracy": 0.830125,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 8,
+          "loss": 1.367046,
+          "perplexity": 3.9237,
+          "token_accuracy": 0.698747,
+          "top5_accuracy": 0.890009,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 16,
+          "loss": 1.013513,
+          "perplexity": 2.7553,
+          "token_accuracy": 0.795906,
+          "top5_accuracy": 0.930034,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 24,
+          "loss": 0.892876,
+          "perplexity": 2.4421,
+          "token_accuracy": 0.83257,
+          "top5_accuracy": 0.944394,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 32,
+          "loss": 0.868629,
+          "perplexity": 2.3836,
+          "token_accuracy": 0.840208,
+          "top5_accuracy": 0.947754,
+          "num_tokens": 3273
+        }
+      ],
+      "eval_curve": [
+        {
+          "step": 0,
+          "train_loss": 5.966282,
+          "val_loss": 5.966948,
+          "train_acc": 0.002172,
+          "val_acc": 0.002128
+        },
+        {
+          "step": 30,
+          "train_loss": 3.45352,
+          "val_loss": 3.471943,
+          "train_acc": 0.319888,
+          "val_acc": 0.320158
+        },
+        {
+          "step": 60,
+          "train_loss": 1.750972,
+          "val_loss": 1.766592,
+          "train_acc": 0.675768,
+          "val_acc": 0.66768
+        },
+        {
+          "step": 90,
+          "train_loss": 1.0491,
+          "val_loss": 1.058173,
+          "train_acc": 0.810115,
+          "val_acc": 0.810885
+        },
+        {
+          "step": 120,
+          "train_loss": 0.854307,
+          "val_loss": 0.854083,
+          "train_acc": 0.843003,
+          "val_acc": 0.844634
+        }
+      ],
+      "sample_generation": "<|bos|>the small cat stepped softly past the cedar gate beside the silver river while tiny stars faded s",
+      "avg_tokens_per_sec": 690.8,
+      "elapsed_sec": 44.473,
+      "peak_traced_mib": 409.69
+    },
+    {
+      "config": {
+        "experiment_id": "batch_size_4",
+        "vocab_size": 384,
+        "n_layers": 2,
+        "n_heads": 4,
+        "d_model": 64,
+        "seq_len": 32,
+        "batch_size": 4,
+        "steps": 120,
+        "lr": 0.003,
+        "min_lr": 0.0003,
+        "warmup_steps": 12,
+        "weight_decay": 0.01,
+        "dropout": 0.0,
+        "grad_clip": 1.0,
+        "eval_interval": 30,
+        "early_stopping_patience": 0,
+        "min_delta": 0.001,
+        "seed": 42,
+        "max_train_docs": null
+      },
+      "dataset": {
+        "dataset_id": "compositional_stories_n450",
+        "seed": 42,
+        "split_ratios": [
+          0.6978,
+          0.1511,
+          0.1511
+        ],
+        "counts": {
+          "train_docs": 314,
+          "val_docs": 68,
+          "test_docs": 68
+        },
+        "hashes": {
+          "dataset_sha256": "7827e097e7834e6eb70cfcb367b0abc4babbd066134b8ae5ebbef50983f2ce12",
+          "train_sha256": "5579320d7108b8a2e7f8fd785da2374125afe72bb15023c37eecaf933bf1df8d",
+          "val_sha256": "abbc231fbcf95860783040d42e0f1eb7793b9b4659c5aecb175f54ca0e2aa898",
+          "test_sha256": "2d97e632118c7cd24bfae7a8025b08a72b49461acd4aa9650f73aa5195996c1d"
+        },
+        "probe_prompt": "<|bos|>the small cat"
+      },
+      "dataset_stats": {
+        "dataset_id": "compositional_stories_n450",
+        "vocab_size": 384,
+        "train_docs_total": 314,
+        "train_docs_unique": 314,
+        "val_docs_total": 68,
+        "val_docs_unique": 68,
+        "test_docs_total": 68,
+        "test_docs_unique": 68,
+        "train_tokens": 15163,
+        "val_tokens": 3357,
+        "test_tokens": 3341,
+        "train_unique_tokens": 117,
+        "active_vocab_ratio": 0.304688,
+        "val_unseen_tokens": [],
+        "test_unseen_tokens": [],
+        "val_unseen_bigram_rate": 0.0,
+        "test_unseen_bigram_rate": 0.0,
+        "mean_train_doc_tokens": 48.29,
+        "min_train_doc_tokens": 33,
+        "max_train_doc_tokens": 61,
+        "leak_free": true
+      },
+      "parameter_count": 125248,
+      "steps_completed": 120,
+      "early_stopped": false,
+      "best_val_step": 120,
+      "best_val_loss": 1.323234,
+      "final_train": {
+        "split_name": "train",
+        "loss": 1.32849,
+        "perplexity": 3.7753,
+        "token_accuracy": 0.754866,
+        "top5_accuracy": 0.917233,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.431433,
+        "mean_entropy": 2.826516,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_val": {
+        "split_name": "validation",
+        "loss": 1.323234,
+        "perplexity": 3.7555,
+        "token_accuracy": 0.757373,
+        "top5_accuracy": 0.917604,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.430683,
+        "mean_entropy": 2.844278,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_test": {
+        "split_name": "test",
+        "loss": 1.358378,
+        "perplexity": 3.8899,
+        "token_accuracy": 0.742133,
+        "top5_accuracy": 0.908035,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.422709,
+        "mean_entropy": 2.850215,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_train": {
+        "split_name": "train",
+        "loss": 1.32849,
+        "perplexity": 3.7753,
+        "token_accuracy": 0.754866,
+        "top5_accuracy": 0.917233,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.431433,
+        "mean_entropy": 2.826516,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_val": {
+        "split_name": "validation",
+        "loss": 1.323234,
+        "perplexity": 3.7555,
+        "token_accuracy": 0.757373,
+        "top5_accuracy": 0.917604,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.430683,
+        "mean_entropy": 2.844278,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_test": {
+        "split_name": "test",
+        "loss": 1.358378,
+        "perplexity": 3.8899,
+        "token_accuracy": 0.742133,
+        "top5_accuracy": 0.908035,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.422709,
+        "mean_entropy": 2.850215,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "train_val_gap_final": -0.005256,
+      "train_test_gap_final": 0.029888,
+      "train_test_gap_best_ckpt": 0.029888,
+      "sequence_length_analysis": [
+        {
+          "context_length": 4,
+          "loss": 2.180291,
+          "perplexity": 8.8489,
+          "token_accuracy": 0.51604,
+          "top5_accuracy": 0.787962,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 8,
+          "loss": 1.792103,
+          "perplexity": 6.0021,
+          "token_accuracy": 0.62267,
+          "top5_accuracy": 0.846929,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 16,
+          "loss": 1.491527,
+          "perplexity": 4.4439,
+          "token_accuracy": 0.713413,
+          "top5_accuracy": 0.887565,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 24,
+          "loss": 1.386186,
+          "perplexity": 3.9996,
+          "token_accuracy": 0.736328,
+          "top5_accuracy": 0.908341,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 32,
+          "loss": 1.358378,
+          "perplexity": 3.8899,
+          "token_accuracy": 0.742133,
+          "top5_accuracy": 0.908035,
+          "num_tokens": 3273
+        }
+      ],
+      "eval_curve": [
+        {
+          "step": 0,
+          "train_loss": 5.966282,
+          "val_loss": 5.966948,
+          "train_acc": 0.002172,
+          "val_acc": 0.002128
+        },
+        {
+          "step": 30,
+          "train_loss": 3.742183,
+          "val_loss": 3.749717,
+          "train_acc": 0.261247,
+          "val_acc": 0.256613
+        },
+        {
+          "step": 60,
+          "train_loss": 2.341893,
+          "val_loss": 2.350624,
+          "train_acc": 0.519082,
+          "val_acc": 0.523867
+        },
+        {
+          "step": 90,
+          "train_loss": 1.587911,
+          "val_loss": 1.610994,
+          "train_acc": 0.708657,
+          "val_acc": 0.706598
+        },
+        {
+          "step": 120,
+          "train_loss": 1.315164,
+          "val_loss": 1.323234,
+          "train_acc": 0.756128,
+          "val_acc": 0.757373
+        }
+      ],
+      "sample_generation": "<|bos|>the small cat stepped softly around the quiet pond behind the stone wall and watc",
+      "avg_tokens_per_sec": 703.1,
+      "elapsed_sec": 21.848,
+      "peak_traced_mib": 185.31
+    },
+    {
+      "config": {
+        "experiment_id": "batch_size_16",
+        "vocab_size": 384,
+        "n_layers": 2,
+        "n_heads": 4,
+        "d_model": 64,
+        "seq_len": 32,
+        "batch_size": 16,
+        "steps": 120,
+        "lr": 0.003,
+        "min_lr": 0.0003,
+        "warmup_steps": 12,
+        "weight_decay": 0.01,
+        "dropout": 0.0,
+        "grad_clip": 1.0,
+        "eval_interval": 30,
+        "early_stopping_patience": 0,
+        "min_delta": 0.001,
+        "seed": 42,
+        "max_train_docs": null
+      },
+      "dataset": {
+        "dataset_id": "compositional_stories_n450",
+        "seed": 42,
+        "split_ratios": [
+          0.6978,
+          0.1511,
+          0.1511
+        ],
+        "counts": {
+          "train_docs": 314,
+          "val_docs": 68,
+          "test_docs": 68
+        },
+        "hashes": {
+          "dataset_sha256": "7827e097e7834e6eb70cfcb367b0abc4babbd066134b8ae5ebbef50983f2ce12",
+          "train_sha256": "5579320d7108b8a2e7f8fd785da2374125afe72bb15023c37eecaf933bf1df8d",
+          "val_sha256": "abbc231fbcf95860783040d42e0f1eb7793b9b4659c5aecb175f54ca0e2aa898",
+          "test_sha256": "2d97e632118c7cd24bfae7a8025b08a72b49461acd4aa9650f73aa5195996c1d"
+        },
+        "probe_prompt": "<|bos|>the small cat"
+      },
+      "dataset_stats": {
+        "dataset_id": "compositional_stories_n450",
+        "vocab_size": 384,
+        "train_docs_total": 314,
+        "train_docs_unique": 314,
+        "val_docs_total": 68,
+        "val_docs_unique": 68,
+        "test_docs_total": 68,
+        "test_docs_unique": 68,
+        "train_tokens": 15163,
+        "val_tokens": 3357,
+        "test_tokens": 3341,
+        "train_unique_tokens": 117,
+        "active_vocab_ratio": 0.304688,
+        "val_unseen_tokens": [],
+        "test_unseen_tokens": [],
+        "val_unseen_bigram_rate": 0.0,
+        "test_unseen_bigram_rate": 0.0,
+        "mean_train_doc_tokens": 48.29,
+        "min_train_doc_tokens": 33,
+        "max_train_doc_tokens": 61,
+        "leak_free": true
+      },
+      "parameter_count": 125248,
+      "steps_completed": 120,
+      "early_stopped": false,
+      "best_val_step": 120,
+      "best_val_loss": 0.601613,
+      "final_train": {
+        "split_name": "train",
+        "loss": 0.625098,
+        "perplexity": 1.8684,
+        "token_accuracy": 0.86255,
+        "top5_accuracy": 0.959324,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.696249,
+        "mean_entropy": 1.518599,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_val": {
+        "split_name": "validation",
+        "loss": 0.601613,
+        "perplexity": 1.8251,
+        "token_accuracy": 0.86318,
+        "top5_accuracy": 0.960474,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.700419,
+        "mean_entropy": 1.511979,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_test": {
+        "split_name": "test",
+        "loss": 0.631858,
+        "perplexity": 1.8811,
+        "token_accuracy": 0.860067,
+        "top5_accuracy": 0.956615,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.6948,
+        "mean_entropy": 1.526092,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_train": {
+        "split_name": "train",
+        "loss": 0.625098,
+        "perplexity": 1.8684,
+        "token_accuracy": 0.86255,
+        "top5_accuracy": 0.959324,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.696249,
+        "mean_entropy": 1.518599,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_val": {
+        "split_name": "validation",
+        "loss": 0.601613,
+        "perplexity": 1.8251,
+        "token_accuracy": 0.86318,
+        "top5_accuracy": 0.960474,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.700419,
+        "mean_entropy": 1.511979,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_test": {
+        "split_name": "test",
+        "loss": 0.631858,
+        "perplexity": 1.8811,
+        "token_accuracy": 0.860067,
+        "top5_accuracy": 0.956615,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.6948,
+        "mean_entropy": 1.526092,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "train_val_gap_final": -0.023485,
+      "train_test_gap_final": 0.00676,
+      "train_test_gap_best_ckpt": 0.00676,
+      "sequence_length_analysis": [
+        {
+          "context_length": 4,
+          "loss": 1.663685,
+          "perplexity": 5.2787,
+          "token_accuracy": 0.613504,
+          "top5_accuracy": 0.82432,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 8,
+          "loss": 1.166698,
+          "perplexity": 3.2114,
+          "token_accuracy": 0.721968,
+          "top5_accuracy": 0.895814,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 16,
+          "loss": 0.783215,
+          "perplexity": 2.1885,
+          "token_accuracy": 0.820043,
+          "top5_accuracy": 0.942866,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 24,
+          "loss": 0.659596,
+          "perplexity": 1.934,
+          "token_accuracy": 0.853346,
+          "top5_accuracy": 0.952643,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 32,
+          "loss": 0.631858,
+          "perplexity": 1.8811,
+          "token_accuracy": 0.860067,
+          "top5_accuracy": 0.956615,
+          "num_tokens": 3273
+        }
+      ],
+      "eval_curve": [
+        {
+          "step": 0,
+          "train_loss": 5.966282,
+          "val_loss": 5.966948,
+          "train_acc": 0.002172,
+          "val_acc": 0.002128
+        },
+        {
+          "step": 30,
+          "train_loss": 3.146846,
+          "val_loss": 3.176959,
+          "train_acc": 0.417003,
+          "val_acc": 0.409851
+        },
+        {
+          "step": 60,
+          "train_loss": 1.208908,
+          "val_loss": 1.211235,
+          "train_acc": 0.79274,
+          "val_acc": 0.791426
+        },
+        {
+          "step": 90,
+          "train_loss": 0.689138,
+          "val_loss": 0.679332,
+          "train_acc": 0.860068,
+          "val_acc": 0.864396
+        },
+        {
+          "step": 120,
+          "train_loss": 0.613888,
+          "val_loss": 0.601613,
+          "train_acc": 0.86224,
+          "val_acc": 0.86318
+        }
+      ],
+      "sample_generation": "<|bos|>the small cat stepped softly past the cedar gate beside the silver river while bright birds sang a",
+      "avg_tokens_per_sec": 2200.8,
+      "elapsed_sec": 27.918,
+      "peak_traced_mib": 792.27
+    },
+    {
+      "config": {
+        "experiment_id": "depth_1L_d48",
+        "vocab_size": 384,
+        "n_layers": 1,
+        "n_heads": 2,
+        "d_model": 48,
+        "seq_len": 32,
+        "batch_size": 8,
+        "steps": 120,
+        "lr": 0.003,
+        "min_lr": 0.0003,
+        "warmup_steps": 12,
+        "weight_decay": 0.01,
+        "dropout": 0.0,
+        "grad_clip": 1.0,
+        "eval_interval": 30,
+        "early_stopping_patience": 0,
+        "min_delta": 0.001,
+        "seed": 42,
+        "max_train_docs": null
+      },
+      "dataset": {
+        "dataset_id": "compositional_stories_n450",
+        "seed": 42,
+        "split_ratios": [
+          0.6978,
+          0.1511,
+          0.1511
+        ],
+        "counts": {
+          "train_docs": 314,
+          "val_docs": 68,
+          "test_docs": 68
+        },
+        "hashes": {
+          "dataset_sha256": "7827e097e7834e6eb70cfcb367b0abc4babbd066134b8ae5ebbef50983f2ce12",
+          "train_sha256": "5579320d7108b8a2e7f8fd785da2374125afe72bb15023c37eecaf933bf1df8d",
+          "val_sha256": "abbc231fbcf95860783040d42e0f1eb7793b9b4659c5aecb175f54ca0e2aa898",
+          "test_sha256": "2d97e632118c7cd24bfae7a8025b08a72b49461acd4aa9650f73aa5195996c1d"
+        },
+        "probe_prompt": "<|bos|>the small cat"
+      },
+      "dataset_stats": {
+        "dataset_id": "compositional_stories_n450",
+        "vocab_size": 384,
+        "train_docs_total": 314,
+        "train_docs_unique": 314,
+        "val_docs_total": 68,
+        "val_docs_unique": 68,
+        "test_docs_total": 68,
+        "test_docs_unique": 68,
+        "train_tokens": 15163,
+        "val_tokens": 3357,
+        "test_tokens": 3341,
+        "train_unique_tokens": 117,
+        "active_vocab_ratio": 0.304688,
+        "val_unseen_tokens": [],
+        "test_unseen_tokens": [],
+        "val_unseen_bigram_rate": 0.0,
+        "test_unseen_bigram_rate": 0.0,
+        "mean_train_doc_tokens": 48.29,
+        "min_train_doc_tokens": 33,
+        "max_train_doc_tokens": 61,
+        "leak_free": true
+      },
+      "parameter_count": 46224,
+      "steps_completed": 120,
+      "early_stopped": false,
+      "best_val_step": 120,
+      "best_val_loss": 1.765992,
+      "final_train": {
+        "split_name": "train",
+        "loss": 1.759677,
+        "perplexity": 5.8106,
+        "token_accuracy": 0.689878,
+        "top5_accuracy": 0.881878,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.27734,
+        "mean_entropy": 3.485982,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_val": {
+        "split_name": "validation",
+        "loss": 1.765992,
+        "perplexity": 5.8474,
+        "token_accuracy": 0.688963,
+        "top5_accuracy": 0.882639,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.273108,
+        "mean_entropy": 3.513466,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_test": {
+        "split_name": "test",
+        "loss": 1.772902,
+        "perplexity": 5.8879,
+        "token_accuracy": 0.686832,
+        "top5_accuracy": 0.87901,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.272087,
+        "mean_entropy": 3.498858,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_train": {
+        "split_name": "train",
+        "loss": 1.759677,
+        "perplexity": 5.8106,
+        "token_accuracy": 0.689878,
+        "top5_accuracy": 0.881878,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.27734,
+        "mean_entropy": 3.485982,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_val": {
+        "split_name": "validation",
+        "loss": 1.765992,
+        "perplexity": 5.8474,
+        "token_accuracy": 0.688963,
+        "top5_accuracy": 0.882639,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.273108,
+        "mean_entropy": 3.513466,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_test": {
+        "split_name": "test",
+        "loss": 1.772902,
+        "perplexity": 5.8879,
+        "token_accuracy": 0.686832,
+        "top5_accuracy": 0.87901,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.272087,
+        "mean_entropy": 3.498858,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "train_val_gap_final": 0.006315,
+      "train_test_gap_final": 0.013225,
+      "train_test_gap_best_ckpt": 0.013225,
+      "sequence_length_analysis": [
+        {
+          "context_length": 4,
+          "loss": 2.512836,
+          "perplexity": 12.3399,
+          "token_accuracy": 0.470822,
+          "top5_accuracy": 0.715551,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 8,
+          "loss": 2.161674,
+          "perplexity": 8.6857,
+          "token_accuracy": 0.56462,
+          "top5_accuracy": 0.799878,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 16,
+          "loss": 1.891507,
+          "perplexity": 6.6293,
+          "token_accuracy": 0.643446,
+          "top5_accuracy": 0.859456,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 24,
+          "loss": 1.819507,
+          "perplexity": 6.1688,
+          "token_accuracy": 0.663917,
+          "top5_accuracy": 0.873205,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 32,
+          "loss": 1.772902,
+          "perplexity": 5.8879,
+          "token_accuracy": 0.686832,
+          "top5_accuracy": 0.87901,
+          "num_tokens": 3273
+        }
+      ],
+      "eval_curve": [
+        {
+          "step": 0,
+          "train_loss": 5.960047,
+          "val_loss": 5.965128,
+          "train_acc": 0.002172,
+          "val_acc": 0.002128
+        },
+        {
+          "step": 30,
+          "train_loss": 3.951109,
+          "val_loss": 3.966101,
+          "train_acc": 0.192367,
+          "val_acc": 0.192764
+        },
+        {
+          "step": 60,
+          "train_loss": 2.636285,
+          "val_loss": 2.652666,
+          "train_acc": 0.464164,
+          "val_acc": 0.449985
+        },
+        {
+          "step": 90,
+          "train_loss": 1.987587,
+          "val_loss": 2.011093,
+          "train_acc": 0.628607,
+          "val_acc": 0.625722
+        },
+        {
+          "step": 120,
+          "train_loss": 1.742685,
+          "val_loss": 1.765992,
+          "train_acc": 0.69004,
+          "val_acc": 0.688963
+        }
+      ],
+      "sample_generation": "<|bos|>the small cat steadily past the cedar gate beside the silver river while tiny stars faded",
+      "avg_tokens_per_sec": 3490.7,
+      "elapsed_sec": 8.801,
+      "peak_traced_mib": 154.76
+    },
+    {
+      "config": {
+        "experiment_id": "depth_3L_d64",
+        "vocab_size": 384,
+        "n_layers": 3,
+        "n_heads": 4,
+        "d_model": 64,
+        "seq_len": 32,
+        "batch_size": 8,
+        "steps": 120,
+        "lr": 0.003,
+        "min_lr": 0.0003,
+        "warmup_steps": 12,
+        "weight_decay": 0.01,
+        "dropout": 0.0,
+        "grad_clip": 1.0,
+        "eval_interval": 30,
+        "early_stopping_patience": 0,
+        "min_delta": 0.001,
+        "seed": 42,
+        "max_train_docs": null
+      },
+      "dataset": {
+        "dataset_id": "compositional_stories_n450",
+        "seed": 42,
+        "split_ratios": [
+          0.6978,
+          0.1511,
+          0.1511
+        ],
+        "counts": {
+          "train_docs": 314,
+          "val_docs": 68,
+          "test_docs": 68
+        },
+        "hashes": {
+          "dataset_sha256": "7827e097e7834e6eb70cfcb367b0abc4babbd066134b8ae5ebbef50983f2ce12",
+          "train_sha256": "5579320d7108b8a2e7f8fd785da2374125afe72bb15023c37eecaf933bf1df8d",
+          "val_sha256": "abbc231fbcf95860783040d42e0f1eb7793b9b4659c5aecb175f54ca0e2aa898",
+          "test_sha256": "2d97e632118c7cd24bfae7a8025b08a72b49461acd4aa9650f73aa5195996c1d"
+        },
+        "probe_prompt": "<|bos|>the small cat"
+      },
+      "dataset_stats": {
+        "dataset_id": "compositional_stories_n450",
+        "vocab_size": 384,
+        "train_docs_total": 314,
+        "train_docs_unique": 314,
+        "val_docs_total": 68,
+        "val_docs_unique": 68,
+        "test_docs_total": 68,
+        "test_docs_unique": 68,
+        "train_tokens": 15163,
+        "val_tokens": 3357,
+        "test_tokens": 3341,
+        "train_unique_tokens": 117,
+        "active_vocab_ratio": 0.304688,
+        "val_unseen_tokens": [],
+        "test_unseen_tokens": [],
+        "val_unseen_bigram_rate": 0.0,
+        "test_unseen_bigram_rate": 0.0,
+        "mean_train_doc_tokens": 48.29,
+        "min_train_doc_tokens": 33,
+        "max_train_doc_tokens": 61,
+        "leak_free": true
+      },
+      "parameter_count": 175552,
+      "steps_completed": 120,
+      "early_stopped": false,
+      "best_val_step": 120,
+      "best_val_loss": 0.820265,
+      "final_train": {
+        "split_name": "train",
+        "loss": 0.828728,
+        "perplexity": 2.2904,
+        "token_accuracy": 0.841471,
+        "top5_accuracy": 0.94801,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.605099,
+        "mean_entropy": 1.967846,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_val": {
+        "split_name": "validation",
+        "loss": 0.820265,
+        "perplexity": 2.2711,
+        "token_accuracy": 0.846458,
+        "top5_accuracy": 0.950137,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.606324,
+        "mean_entropy": 1.978212,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_test": {
+        "split_name": "test",
+        "loss": 0.833571,
+        "perplexity": 2.3015,
+        "token_accuracy": 0.842652,
+        "top5_accuracy": 0.941033,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.604826,
+        "mean_entropy": 1.972403,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_train": {
+        "split_name": "train",
+        "loss": 0.828728,
+        "perplexity": 2.2904,
+        "token_accuracy": 0.841471,
+        "top5_accuracy": 0.94801,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.605099,
+        "mean_entropy": 1.967846,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_val": {
+        "split_name": "validation",
+        "loss": 0.820265,
+        "perplexity": 2.2711,
+        "token_accuracy": 0.846458,
+        "top5_accuracy": 0.950137,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.606324,
+        "mean_entropy": 1.978212,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_test": {
+        "split_name": "test",
+        "loss": 0.833571,
+        "perplexity": 2.3015,
+        "token_accuracy": 0.842652,
+        "top5_accuracy": 0.941033,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.604826,
+        "mean_entropy": 1.972403,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "train_val_gap_final": -0.008463,
+      "train_test_gap_final": 0.004843,
+      "train_test_gap_best_ckpt": 0.004843,
+      "sequence_length_analysis": [
+        {
+          "context_length": 4,
+          "loss": 1.781046,
+          "perplexity": 5.9361,
+          "token_accuracy": 0.579896,
+          "top5_accuracy": 0.825542,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 8,
+          "loss": 1.326366,
+          "perplexity": 3.7673,
+          "token_accuracy": 0.703636,
+          "top5_accuracy": 0.882676,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 16,
+          "loss": 0.96962,
+          "perplexity": 2.6369,
+          "token_accuracy": 0.803544,
+          "top5_accuracy": 0.921784,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 24,
+          "loss": 0.828989,
+          "perplexity": 2.291,
+          "token_accuracy": 0.843569,
+          "top5_accuracy": 0.939811,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 32,
+          "loss": 0.833571,
+          "perplexity": 2.3015,
+          "token_accuracy": 0.842652,
+          "top5_accuracy": 0.941033,
+          "num_tokens": 3273
+        }
+      ],
+      "eval_curve": [
+        {
+          "step": 0,
+          "train_loss": 5.966256,
+          "val_loss": 5.96638,
+          "train_acc": 0.002172,
+          "val_acc": 0.002128
+        },
+        {
+          "step": 30,
+          "train_loss": 3.419376,
+          "val_loss": 3.433113,
+          "train_acc": 0.34502,
+          "val_acc": 0.350258
+        },
+        {
+          "step": 60,
+          "train_loss": 1.706064,
+          "val_loss": 1.712556,
+          "train_acc": 0.673596,
+          "val_acc": 0.676193
+        },
+        {
+          "step": 90,
+          "train_loss": 1.040343,
+          "val_loss": 1.039855,
+          "train_acc": 0.800186,
+          "val_acc": 0.80602
+        },
+        {
+          "step": 120,
+          "train_loss": 0.820702,
+          "val_loss": 0.820265,
+          "train_acc": 0.83928,
+          "val_acc": 0.846458
+        }
+      ],
+      "sample_generation": "<|bos|>the small cat stepped softly past the cedar gate beside the silver river while tiny stars faded s",
+      "avg_tokens_per_sec": 1237.3,
+      "elapsed_sec": 24.827,
+      "peak_traced_mib": 484.05
+    },
+    {
+      "config": {
+        "experiment_id": "seq_len_16",
+        "vocab_size": 384,
+        "n_layers": 2,
+        "n_heads": 4,
+        "d_model": 64,
+        "seq_len": 16,
+        "batch_size": 8,
+        "steps": 120,
+        "lr": 0.003,
+        "min_lr": 0.0003,
+        "warmup_steps": 12,
+        "weight_decay": 0.01,
+        "dropout": 0.0,
+        "grad_clip": 1.0,
+        "eval_interval": 30,
+        "early_stopping_patience": 0,
+        "min_delta": 0.001,
+        "seed": 42,
+        "max_train_docs": null
+      },
+      "dataset": {
+        "dataset_id": "compositional_stories_n450",
+        "seed": 42,
+        "split_ratios": [
+          0.6978,
+          0.1511,
+          0.1511
+        ],
+        "counts": {
+          "train_docs": 314,
+          "val_docs": 68,
+          "test_docs": 68
+        },
+        "hashes": {
+          "dataset_sha256": "7827e097e7834e6eb70cfcb367b0abc4babbd066134b8ae5ebbef50983f2ce12",
+          "train_sha256": "5579320d7108b8a2e7f8fd785da2374125afe72bb15023c37eecaf933bf1df8d",
+          "val_sha256": "abbc231fbcf95860783040d42e0f1eb7793b9b4659c5aecb175f54ca0e2aa898",
+          "test_sha256": "2d97e632118c7cd24bfae7a8025b08a72b49461acd4aa9650f73aa5195996c1d"
+        },
+        "probe_prompt": "<|bos|>the small cat"
+      },
+      "dataset_stats": {
+        "dataset_id": "compositional_stories_n450",
+        "vocab_size": 384,
+        "train_docs_total": 314,
+        "train_docs_unique": 314,
+        "val_docs_total": 68,
+        "val_docs_unique": 68,
+        "test_docs_total": 68,
+        "test_docs_unique": 68,
+        "train_tokens": 15163,
+        "val_tokens": 3357,
+        "test_tokens": 3341,
+        "train_unique_tokens": 117,
+        "active_vocab_ratio": 0.304688,
+        "val_unseen_tokens": [],
+        "test_unseen_tokens": [],
+        "val_unseen_bigram_rate": 0.0,
+        "test_unseen_bigram_rate": 0.0,
+        "mean_train_doc_tokens": 48.29,
+        "min_train_doc_tokens": 33,
+        "max_train_doc_tokens": 61,
+        "leak_free": true
+      },
+      "parameter_count": 125248,
+      "steps_completed": 120,
+      "early_stopped": false,
+      "best_val_step": 120,
+      "best_val_loss": 1.397369,
+      "final_train": {
+        "split_name": "train",
+        "loss": 1.380227,
+        "perplexity": 3.9758,
+        "token_accuracy": 0.753586,
+        "top5_accuracy": 0.90794,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.411429,
+        "mean_entropy": 2.897477,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_val": {
+        "split_name": "validation",
+        "loss": 1.397369,
+        "perplexity": 4.0445,
+        "token_accuracy": 0.747036,
+        "top5_accuracy": 0.906659,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.40792,
+        "mean_entropy": 2.909623,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_test": {
+        "split_name": "test",
+        "loss": 1.375596,
+        "perplexity": 3.9574,
+        "token_accuracy": 0.753132,
+        "top5_accuracy": 0.909563,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.4108,
+        "mean_entropy": 2.892393,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_train": {
+        "split_name": "train",
+        "loss": 1.380227,
+        "perplexity": 3.9758,
+        "token_accuracy": 0.753586,
+        "top5_accuracy": 0.90794,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.411429,
+        "mean_entropy": 2.897477,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_val": {
+        "split_name": "validation",
+        "loss": 1.397369,
+        "perplexity": 4.0445,
+        "token_accuracy": 0.747036,
+        "top5_accuracy": 0.906659,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.40792,
+        "mean_entropy": 2.909623,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_test": {
+        "split_name": "test",
+        "loss": 1.375596,
+        "perplexity": 3.9574,
+        "token_accuracy": 0.753132,
+        "top5_accuracy": 0.909563,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.4108,
+        "mean_entropy": 2.892393,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "train_val_gap_final": 0.017142,
+      "train_test_gap_final": -0.004631,
+      "train_test_gap_best_ckpt": -0.004631,
+      "sequence_length_analysis": [
+        {
+          "context_length": 4,
+          "loss": 1.773602,
+          "perplexity": 5.892,
+          "token_accuracy": 0.622976,
+          "top5_accuracy": 0.851818,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 8,
+          "loss": 1.51701,
+          "perplexity": 4.5586,
+          "token_accuracy": 0.704858,
+          "top5_accuracy": 0.886343,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 16,
+          "loss": 1.375596,
+          "perplexity": 3.9574,
+          "token_accuracy": 0.753132,
+          "top5_accuracy": 0.909563,
+          "num_tokens": 3273
+        }
+      ],
+      "eval_curve": [
+        {
+          "step": 0,
+          "train_loss": 5.965138,
+          "val_loss": 5.965762,
+          "train_acc": 0.002172,
+          "val_acc": 0.002128
+        },
+        {
+          "step": 30,
+          "train_loss": 3.7698,
+          "val_loss": 3.770026,
+          "train_acc": 0.233944,
+          "val_acc": 0.239282
+        },
+        {
+          "step": 60,
+          "train_loss": 2.418373,
+          "val_loss": 2.442178,
+          "train_acc": 0.495191,
+          "val_acc": 0.490423
+        },
+        {
+          "step": 90,
+          "train_loss": 1.614749,
+          "val_loss": 1.659424,
+          "train_acc": 0.713,
+          "val_acc": 0.702037
+        },
+        {
+          "step": 120,
+          "train_loss": 1.366893,
+          "val_loss": 1.397369,
+          "train_acc": 0.762333,
+          "val_acc": 0.747036
+        }
+      ],
+      "sample_generation": "<|bos|>the small cat stars faded slowly intttered lightly around the quiet",
+      "avg_tokens_per_sec": 843.9,
+      "elapsed_sec": 18.202,
+      "peak_traced_mib": 194.48
+    },
+    {
+      "config": {
+        "experiment_id": "dropout_0.10",
+        "vocab_size": 384,
+        "n_layers": 2,
+        "n_heads": 4,
+        "d_model": 64,
+        "seq_len": 32,
+        "batch_size": 8,
+        "steps": 120,
+        "lr": 0.003,
+        "min_lr": 0.0003,
+        "warmup_steps": 12,
+        "weight_decay": 0.01,
+        "dropout": 0.1,
+        "grad_clip": 1.0,
+        "eval_interval": 30,
+        "early_stopping_patience": 0,
+        "min_delta": 0.001,
+        "seed": 42,
+        "max_train_docs": null
+      },
+      "dataset": {
+        "dataset_id": "compositional_stories_n450",
+        "seed": 42,
+        "split_ratios": [
+          0.6978,
+          0.1511,
+          0.1511
+        ],
+        "counts": {
+          "train_docs": 314,
+          "val_docs": 68,
+          "test_docs": 68
+        },
+        "hashes": {
+          "dataset_sha256": "7827e097e7834e6eb70cfcb367b0abc4babbd066134b8ae5ebbef50983f2ce12",
+          "train_sha256": "5579320d7108b8a2e7f8fd785da2374125afe72bb15023c37eecaf933bf1df8d",
+          "val_sha256": "abbc231fbcf95860783040d42e0f1eb7793b9b4659c5aecb175f54ca0e2aa898",
+          "test_sha256": "2d97e632118c7cd24bfae7a8025b08a72b49461acd4aa9650f73aa5195996c1d"
+        },
+        "probe_prompt": "<|bos|>the small cat"
+      },
+      "dataset_stats": {
+        "dataset_id": "compositional_stories_n450",
+        "vocab_size": 384,
+        "train_docs_total": 314,
+        "train_docs_unique": 314,
+        "val_docs_total": 68,
+        "val_docs_unique": 68,
+        "test_docs_total": 68,
+        "test_docs_unique": 68,
+        "train_tokens": 15163,
+        "val_tokens": 3357,
+        "test_tokens": 3341,
+        "train_unique_tokens": 117,
+        "active_vocab_ratio": 0.304688,
+        "val_unseen_tokens": [],
+        "test_unseen_tokens": [],
+        "val_unseen_bigram_rate": 0.0,
+        "test_unseen_bigram_rate": 0.0,
+        "mean_train_doc_tokens": 48.29,
+        "min_train_doc_tokens": 33,
+        "max_train_doc_tokens": 61,
+        "leak_free": true
+      },
+      "parameter_count": 125248,
+      "steps_completed": 120,
+      "early_stopped": false,
+      "best_val_step": 120,
+      "best_val_loss": 1.011551,
+      "final_train": {
+        "split_name": "train",
+        "loss": 1.031683,
+        "perplexity": 2.8058,
+        "token_accuracy": 0.786585,
+        "top5_accuracy": 0.925382,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.527013,
+        "mean_entropy": 2.268235,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_val": {
+        "split_name": "validation",
+        "loss": 1.011551,
+        "perplexity": 2.7499,
+        "token_accuracy": 0.791122,
+        "top5_accuracy": 0.929158,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.528388,
+        "mean_entropy": 2.276312,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_test": {
+        "split_name": "test",
+        "loss": 1.038708,
+        "perplexity": 2.8256,
+        "token_accuracy": 0.787657,
+        "top5_accuracy": 0.922701,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.523826,
+        "mean_entropy": 2.280465,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_train": {
+        "split_name": "train",
+        "loss": 1.031683,
+        "perplexity": 2.8058,
+        "token_accuracy": 0.786585,
+        "top5_accuracy": 0.925382,
+        "num_tokens": 14849,
+        "num_documents": 314,
+        "mean_target_prob": 0.527013,
+        "mean_entropy": 2.268235,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_val": {
+        "split_name": "validation",
+        "loss": 1.011551,
+        "perplexity": 2.7499,
+        "token_accuracy": 0.791122,
+        "top5_accuracy": 0.929158,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.528388,
+        "mean_entropy": 2.276312,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_test": {
+        "split_name": "test",
+        "loss": 1.038708,
+        "perplexity": 2.8256,
+        "token_accuracy": 0.787657,
+        "top5_accuracy": 0.922701,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.523826,
+        "mean_entropy": 2.280465,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "train_val_gap_final": -0.020132,
+      "train_test_gap_final": 0.007025,
+      "train_test_gap_best_ckpt": 0.007025,
+      "sequence_length_analysis": [
+        {
+          "context_length": 4,
+          "loss": 1.953428,
+          "perplexity": 7.0528,
+          "token_accuracy": 0.536205,
+          "top5_accuracy": 0.802322,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 8,
+          "loss": 1.524933,
+          "perplexity": 4.5948,
+          "token_accuracy": 0.652001,
+          "top5_accuracy": 0.865872,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 16,
+          "loss": 1.173383,
+          "perplexity": 3.2329,
+          "token_accuracy": 0.749771,
+          "top5_accuracy": 0.906508,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 24,
+          "loss": 1.058893,
+          "perplexity": 2.8832,
+          "token_accuracy": 0.780629,
+          "top5_accuracy": 0.925756,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 32,
+          "loss": 1.038708,
+          "perplexity": 2.8256,
+          "token_accuracy": 0.787657,
+          "top5_accuracy": 0.922701,
+          "num_tokens": 3273
+        }
+      ],
+      "eval_curve": [
+        {
+          "step": 0,
+          "train_loss": 5.966282,
+          "val_loss": 5.966948,
+          "train_acc": 0.002172,
+          "val_acc": 0.002128
+        },
+        {
+          "step": 30,
+          "train_loss": 3.533529,
+          "val_loss": 3.555741,
+          "train_acc": 0.302513,
+          "val_acc": 0.297963
+        },
+        {
+          "step": 60,
+          "train_loss": 1.974758,
+          "val_loss": 1.977417,
+          "train_acc": 0.59727,
+          "val_acc": 0.597142
+        },
+        {
+          "step": 90,
+          "train_loss": 1.26945,
+          "val_loss": 1.271357,
+          "train_acc": 0.749922,
+          "val_acc": 0.746123
+        },
+        {
+          "step": 120,
+          "train_loss": 1.023163,
+          "val_loss": 1.011551,
+          "train_acc": 0.786534,
+          "val_acc": 0.791122
+        }
+      ],
+      "sample_generation": "<|bos|>the small cat stepped softly past the cedar gate beside the silver river while tiny stars faded s",
+      "avg_tokens_per_sec": 1053.0,
+      "elapsed_sec": 29.173,
+      "peak_traced_mib": 388.09
+    },
+    {
+      "config": {
+        "experiment_id": "data_size_12docs",
+        "vocab_size": 384,
+        "n_layers": 2,
+        "n_heads": 4,
+        "d_model": 64,
+        "seq_len": 32,
+        "batch_size": 8,
+        "steps": 120,
+        "lr": 0.003,
+        "min_lr": 0.0003,
+        "warmup_steps": 12,
+        "weight_decay": 0.01,
+        "dropout": 0.0,
+        "grad_clip": 1.0,
+        "eval_interval": 20,
+        "early_stopping_patience": 0,
+        "min_delta": 0.001,
+        "seed": 42,
+        "max_train_docs": 12
+      },
+      "dataset": {
+        "dataset_id": "compositional_stories_n450_sub12",
+        "seed": 42,
+        "split_ratios": [
+          0.6978,
+          0.1511,
+          0.1511
+        ],
+        "counts": {
+          "train_docs": 12,
+          "val_docs": 68,
+          "test_docs": 68
+        },
+        "hashes": {
+          "dataset_sha256": "7827e097e7834e6eb70cfcb367b0abc4babbd066134b8ae5ebbef50983f2ce12",
+          "train_sha256": "5579320d7108b8a2e7f8fd785da2374125afe72bb15023c37eecaf933bf1df8d",
+          "val_sha256": "abbc231fbcf95860783040d42e0f1eb7793b9b4659c5aecb175f54ca0e2aa898",
+          "test_sha256": "2d97e632118c7cd24bfae7a8025b08a72b49461acd4aa9650f73aa5195996c1d"
+        },
+        "probe_prompt": "<|bos|>the small cat"
+      },
+      "dataset_stats": {
+        "dataset_id": "compositional_stories_n450_sub12",
+        "vocab_size": 384,
+        "train_docs_total": 12,
+        "train_docs_unique": 12,
+        "val_docs_total": 68,
+        "val_docs_unique": 68,
+        "test_docs_total": 68,
+        "test_docs_unique": 68,
+        "train_tokens": 593,
+        "val_tokens": 3357,
+        "test_tokens": 3341,
+        "train_unique_tokens": 106,
+        "active_vocab_ratio": 0.276042,
+        "val_unseen_tokens": [
+          114,
+          119,
+          264,
+          330,
+          333,
+          360,
+          362,
+          369,
+          373,
+          374,
+          380
+        ],
+        "test_unseen_tokens": [
+          114,
+          119,
+          264,
+          330,
+          333,
+          360,
+          362,
+          369,
+          373,
+          374,
+          380
+        ],
+        "val_unseen_bigram_rate": 0.121009,
+        "test_unseen_bigram_rate": 0.162236,
+        "mean_train_doc_tokens": 49.42,
+        "min_train_doc_tokens": 39,
+        "max_train_doc_tokens": 57,
+        "leak_free": true
+      },
+      "parameter_count": 125248,
+      "steps_completed": 120,
+      "early_stopped": false,
+      "best_val_step": 120,
+      "best_val_loss": 1.759257,
+      "final_train": {
+        "split_name": "train",
+        "loss": 0.736176,
+        "perplexity": 2.0879,
+        "token_accuracy": 0.86747,
+        "top5_accuracy": 0.950086,
+        "num_tokens": 581,
+        "num_documents": 12,
+        "mean_target_prob": 0.669051,
+        "mean_entropy": 1.651451,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_val": {
+        "split_name": "validation",
+        "loss": 1.759257,
+        "perplexity": 5.8081,
+        "token_accuracy": 0.713287,
+        "top5_accuracy": 0.825175,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.524495,
+        "mean_entropy": 2.043251,
+        "oots_token_count": 80,
+        "oots_mean_loss": 9.097718
+      },
+      "final_test": {
+        "split_name": "test",
+        "loss": 2.162316,
+        "perplexity": 8.6912,
+        "token_accuracy": 0.648946,
+        "top5_accuracy": 0.784907,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.477038,
+        "mean_entropy": 2.14256,
+        "oots_token_count": 119,
+        "oots_mean_loss": 9.189252
+      },
+      "best_ckpt_train": {
+        "split_name": "train",
+        "loss": 0.736176,
+        "perplexity": 2.0879,
+        "token_accuracy": 0.86747,
+        "top5_accuracy": 0.950086,
+        "num_tokens": 581,
+        "num_documents": 12,
+        "mean_target_prob": 0.669051,
+        "mean_entropy": 1.651451,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_val": {
+        "split_name": "validation",
+        "loss": 1.759257,
+        "perplexity": 5.8081,
+        "token_accuracy": 0.713287,
+        "top5_accuracy": 0.825175,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.524495,
+        "mean_entropy": 2.043251,
+        "oots_token_count": 80,
+        "oots_mean_loss": 9.097718
+      },
+      "best_ckpt_test": {
+        "split_name": "test",
+        "loss": 2.162316,
+        "perplexity": 8.6912,
+        "token_accuracy": 0.648946,
+        "top5_accuracy": 0.784907,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.477038,
+        "mean_entropy": 2.14256,
+        "oots_token_count": 119,
+        "oots_mean_loss": 9.189252
+      },
+      "train_val_gap_final": 1.023081,
+      "train_test_gap_final": 1.42614,
+      "train_test_gap_best_ckpt": 1.42614,
+      "sequence_length_analysis": [
+        {
+          "context_length": 4,
+          "loss": 2.776438,
+          "perplexity": 16.0617,
+          "token_accuracy": 0.500153,
+          "top5_accuracy": 0.672472,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 8,
+          "loss": 2.439492,
+          "perplexity": 11.4672,
+          "token_accuracy": 0.572563,
+          "top5_accuracy": 0.727467,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 16,
+          "loss": 2.175141,
+          "perplexity": 8.8034,
+          "token_accuracy": 0.633058,
+          "top5_accuracy": 0.772686,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 24,
+          "loss": 2.09239,
+          "perplexity": 8.1043,
+          "token_accuracy": 0.663611,
+          "top5_accuracy": 0.786434,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 32,
+          "loss": 2.162316,
+          "perplexity": 8.6912,
+          "token_accuracy": 0.648946,
+          "top5_accuracy": 0.784907,
+          "num_tokens": 3273
+        }
+      ],
+      "eval_curve": [
+        {
+          "step": 0,
+          "train_loss": 5.959058,
+          "val_loss": 5.966948,
+          "train_acc": 0.006885,
+          "val_acc": 0.002128
+        },
+        {
+          "step": 20,
+          "train_loss": 3.93566,
+          "val_loss": 4.237538,
+          "train_acc": 0.339071,
+          "val_acc": 0.269687
+        },
+        {
+          "step": 40,
+          "train_loss": 2.333009,
+          "val_loss": 3.027095,
+          "train_acc": 0.600688,
+          "val_acc": 0.491031
+        },
+        {
+          "step": 60,
+          "train_loss": 1.384525,
+          "val_loss": 2.298108,
+          "train_acc": 0.743546,
+          "val_acc": 0.595318
+        },
+        {
+          "step": 80,
+          "train_loss": 0.92588,
+          "val_loss": 1.935247,
+          "train_acc": 0.843373,
+          "val_acc": 0.682274
+        },
+        {
+          "step": 100,
+          "train_loss": 0.775141,
+          "val_loss": 1.805455,
+          "train_acc": 0.862306,
+          "val_acc": 0.704773
+        },
+        {
+          "step": 120,
+          "train_loss": 0.736176,
+          "val_loss": 1.759257,
+          "train_acc": 0.86747,
+          "val_acc": 0.713287
+        }
+      ],
+      "sample_generation": "<|bos|>the small cat stepped softly beside the tall oak tree under the dark sky",
+      "avg_tokens_per_sec": 1479.9,
+      "elapsed_sec": 20.759,
+      "peak_traced_mib": 349.0
+    },
+    {
+      "config": {
+        "experiment_id": "data_size_24docs",
+        "vocab_size": 384,
+        "n_layers": 2,
+        "n_heads": 4,
+        "d_model": 64,
+        "seq_len": 32,
+        "batch_size": 8,
+        "steps": 120,
+        "lr": 0.003,
+        "min_lr": 0.0003,
+        "warmup_steps": 12,
+        "weight_decay": 0.01,
+        "dropout": 0.0,
+        "grad_clip": 1.0,
+        "eval_interval": 20,
+        "early_stopping_patience": 0,
+        "min_delta": 0.001,
+        "seed": 42,
+        "max_train_docs": 24
+      },
+      "dataset": {
+        "dataset_id": "compositional_stories_n450_sub24",
+        "seed": 42,
+        "split_ratios": [
+          0.6978,
+          0.1511,
+          0.1511
+        ],
+        "counts": {
+          "train_docs": 24,
+          "val_docs": 68,
+          "test_docs": 68
+        },
+        "hashes": {
+          "dataset_sha256": "7827e097e7834e6eb70cfcb367b0abc4babbd066134b8ae5ebbef50983f2ce12",
+          "train_sha256": "5579320d7108b8a2e7f8fd785da2374125afe72bb15023c37eecaf933bf1df8d",
+          "val_sha256": "abbc231fbcf95860783040d42e0f1eb7793b9b4659c5aecb175f54ca0e2aa898",
+          "test_sha256": "2d97e632118c7cd24bfae7a8025b08a72b49461acd4aa9650f73aa5195996c1d"
+        },
+        "probe_prompt": "<|bos|>the small cat"
+      },
+      "dataset_stats": {
+        "dataset_id": "compositional_stories_n450_sub24",
+        "vocab_size": 384,
+        "train_docs_total": 24,
+        "train_docs_unique": 24,
+        "val_docs_total": 68,
+        "val_docs_unique": 68,
+        "test_docs_total": 68,
+        "test_docs_unique": 68,
+        "train_tokens": 1162,
+        "val_tokens": 3357,
+        "test_tokens": 3341,
+        "train_unique_tokens": 117,
+        "active_vocab_ratio": 0.304688,
+        "val_unseen_tokens": [],
+        "test_unseen_tokens": [],
+        "val_unseen_bigram_rate": 0.018851,
+        "test_unseen_bigram_rate": 0.018637,
+        "mean_train_doc_tokens": 48.42,
+        "min_train_doc_tokens": 39,
+        "max_train_doc_tokens": 57,
+        "leak_free": true
+      },
+      "parameter_count": 125248,
+      "steps_completed": 120,
+      "early_stopped": false,
+      "best_val_step": 120,
+      "best_val_loss": 1.067532,
+      "final_train": {
+        "split_name": "train",
+        "loss": 0.852001,
+        "perplexity": 2.3443,
+        "token_accuracy": 0.835677,
+        "top5_accuracy": 0.952548,
+        "num_tokens": 1138,
+        "num_documents": 24,
+        "mean_target_prob": 0.600189,
+        "mean_entropy": 2.02005,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_val": {
+        "split_name": "validation",
+        "loss": 1.067532,
+        "perplexity": 2.9082,
+        "token_accuracy": 0.786865,
+        "top5_accuracy": 0.919732,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.553052,
+        "mean_entropy": 2.168249,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_test": {
+        "split_name": "test",
+        "loss": 1.074861,
+        "perplexity": 2.9296,
+        "token_accuracy": 0.791934,
+        "top5_accuracy": 0.915368,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.550095,
+        "mean_entropy": 2.174808,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_train": {
+        "split_name": "train",
+        "loss": 0.852001,
+        "perplexity": 2.3443,
+        "token_accuracy": 0.835677,
+        "top5_accuracy": 0.952548,
+        "num_tokens": 1138,
+        "num_documents": 24,
+        "mean_target_prob": 0.600189,
+        "mean_entropy": 2.02005,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_val": {
+        "split_name": "validation",
+        "loss": 1.067532,
+        "perplexity": 2.9082,
+        "token_accuracy": 0.786865,
+        "top5_accuracy": 0.919732,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.553052,
+        "mean_entropy": 2.168249,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_test": {
+        "split_name": "test",
+        "loss": 1.074861,
+        "perplexity": 2.9296,
+        "token_accuracy": 0.791934,
+        "top5_accuracy": 0.915368,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.550095,
+        "mean_entropy": 2.174808,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "train_val_gap_final": 0.215531,
+      "train_test_gap_final": 0.22286,
+      "train_test_gap_best_ckpt": 0.22286,
+      "sequence_length_analysis": [
+        {
+          "context_length": 4,
+          "loss": 2.035899,
+          "perplexity": 7.6591,
+          "token_accuracy": 0.547815,
+          "top5_accuracy": 0.778491,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 8,
+          "loss": 1.568495,
+          "perplexity": 4.7994,
+          "token_accuracy": 0.658112,
+          "top5_accuracy": 0.850901,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 16,
+          "loss": 1.216652,
+          "perplexity": 3.3759,
+          "token_accuracy": 0.754354,
+          "top5_accuracy": 0.895509,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 24,
+          "loss": 1.096514,
+          "perplexity": 2.9937,
+          "token_accuracy": 0.788268,
+          "top5_accuracy": 0.914452,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 32,
+          "loss": 1.074861,
+          "perplexity": 2.9296,
+          "token_accuracy": 0.791934,
+          "top5_accuracy": 0.915368,
+          "num_tokens": 3273
+        }
+      ],
+      "eval_curve": [
+        {
+          "step": 0,
+          "train_loss": 5.962087,
+          "val_loss": 5.966948,
+          "train_acc": 0.004394,
+          "val_acc": 0.002128
+        },
+        {
+          "step": 20,
+          "train_loss": 4.144415,
+          "val_loss": 4.244215,
+          "train_acc": 0.20123,
+          "val_acc": 0.182426
+        },
+        {
+          "step": 40,
+          "train_loss": 2.7301,
+          "val_loss": 2.934842,
+          "train_acc": 0.504394,
+          "val_acc": 0.454849
+        },
+        {
+          "step": 60,
+          "train_loss": 1.728126,
+          "val_loss": 1.981157,
+          "train_acc": 0.702988,
+          "val_acc": 0.640924
+        },
+        {
+          "step": 80,
+          "train_loss": 1.160094,
+          "val_loss": 1.422297,
+          "train_acc": 0.779438,
+          "val_acc": 0.723016
+        },
+        {
+          "step": 100,
+          "train_loss": 0.927158,
+          "val_loss": 1.161878,
+          "train_acc": 0.83304,
+          "val_acc": 0.776528
+        },
+        {
+          "step": 120,
+          "train_loss": 0.852001,
+          "val_loss": 1.067532,
+          "train_acc": 0.835677,
+          "val_acc": 0.786865
+        }
+      ],
+      "sample_generation": "<|bos|>the small cat stepped softly beside the tall oak tree under the dark sky",
+      "avg_tokens_per_sec": 1647.4,
+      "elapsed_sec": 18.647,
+      "peak_traced_mib": 354.29
+    },
+    {
+      "config": {
+        "experiment_id": "data_size_90docs",
+        "vocab_size": 384,
+        "n_layers": 2,
+        "n_heads": 4,
+        "d_model": 64,
+        "seq_len": 32,
+        "batch_size": 8,
+        "steps": 120,
+        "lr": 0.003,
+        "min_lr": 0.0003,
+        "warmup_steps": 12,
+        "weight_decay": 0.01,
+        "dropout": 0.0,
+        "grad_clip": 1.0,
+        "eval_interval": 30,
+        "early_stopping_patience": 0,
+        "min_delta": 0.001,
+        "seed": 42,
+        "max_train_docs": 90
+      },
+      "dataset": {
+        "dataset_id": "compositional_stories_n450_sub90",
+        "seed": 42,
+        "split_ratios": [
+          0.6978,
+          0.1511,
+          0.1511
+        ],
+        "counts": {
+          "train_docs": 90,
+          "val_docs": 68,
+          "test_docs": 68
+        },
+        "hashes": {
+          "dataset_sha256": "7827e097e7834e6eb70cfcb367b0abc4babbd066134b8ae5ebbef50983f2ce12",
+          "train_sha256": "5579320d7108b8a2e7f8fd785da2374125afe72bb15023c37eecaf933bf1df8d",
+          "val_sha256": "abbc231fbcf95860783040d42e0f1eb7793b9b4659c5aecb175f54ca0e2aa898",
+          "test_sha256": "2d97e632118c7cd24bfae7a8025b08a72b49461acd4aa9650f73aa5195996c1d"
+        },
+        "probe_prompt": "<|bos|>the small cat"
+      },
+      "dataset_stats": {
+        "dataset_id": "compositional_stories_n450_sub90",
+        "vocab_size": 384,
+        "train_docs_total": 90,
+        "train_docs_unique": 90,
+        "val_docs_total": 68,
+        "val_docs_unique": 68,
+        "test_docs_total": 68,
+        "test_docs_unique": 68,
+        "train_tokens": 4351,
+        "val_tokens": 3357,
+        "test_tokens": 3341,
+        "train_unique_tokens": 117,
+        "active_vocab_ratio": 0.304688,
+        "val_unseen_tokens": [],
+        "test_unseen_tokens": [],
+        "val_unseen_bigram_rate": 0.002736,
+        "test_unseen_bigram_rate": 0.003055,
+        "mean_train_doc_tokens": 48.34,
+        "min_train_doc_tokens": 34,
+        "max_train_doc_tokens": 59,
+        "leak_free": true
+      },
+      "parameter_count": 125248,
+      "steps_completed": 120,
+      "early_stopped": false,
+      "best_val_step": 120,
+      "best_val_loss": 0.893752,
+      "final_train": {
+        "split_name": "train",
+        "loss": 0.870213,
+        "perplexity": 2.3874,
+        "token_accuracy": 0.825158,
+        "top5_accuracy": 0.949308,
+        "num_tokens": 4261,
+        "num_documents": 90,
+        "mean_target_prob": 0.580263,
+        "mean_entropy": 2.113495,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_val": {
+        "split_name": "validation",
+        "loss": 0.893752,
+        "perplexity": 2.4443,
+        "token_accuracy": 0.823047,
+        "top5_accuracy": 0.94436,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.572878,
+        "mean_entropy": 2.153091,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_test": {
+        "split_name": "test",
+        "loss": 0.918366,
+        "perplexity": 2.5052,
+        "token_accuracy": 0.81546,
+        "top5_accuracy": 0.940422,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.570788,
+        "mean_entropy": 2.142844,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_train": {
+        "split_name": "train",
+        "loss": 0.870213,
+        "perplexity": 2.3874,
+        "token_accuracy": 0.825158,
+        "top5_accuracy": 0.949308,
+        "num_tokens": 4261,
+        "num_documents": 90,
+        "mean_target_prob": 0.580263,
+        "mean_entropy": 2.113495,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_val": {
+        "split_name": "validation",
+        "loss": 0.893752,
+        "perplexity": 2.4443,
+        "token_accuracy": 0.823047,
+        "top5_accuracy": 0.94436,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.572878,
+        "mean_entropy": 2.153091,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_test": {
+        "split_name": "test",
+        "loss": 0.918366,
+        "perplexity": 2.5052,
+        "token_accuracy": 0.81546,
+        "top5_accuracy": 0.940422,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.570788,
+        "mean_entropy": 2.142844,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "train_val_gap_final": 0.023539,
+      "train_test_gap_final": 0.048153,
+      "train_test_gap_best_ckpt": 0.048153,
+      "sequence_length_analysis": [
+        {
+          "context_length": 4,
+          "loss": 1.851655,
+          "perplexity": 6.3704,
+          "token_accuracy": 0.600978,
+          "top5_accuracy": 0.80996,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 8,
+          "loss": 1.404505,
+          "perplexity": 4.0735,
+          "token_accuracy": 0.698442,
+          "top5_accuracy": 0.877482,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 16,
+          "loss": 1.058219,
+          "perplexity": 2.8812,
+          "token_accuracy": 0.780935,
+          "top5_accuracy": 0.922395,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 24,
+          "loss": 0.946591,
+          "perplexity": 2.5769,
+          "token_accuracy": 0.813016,
+          "top5_accuracy": 0.937366,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 32,
+          "loss": 0.918366,
+          "perplexity": 2.5052,
+          "token_accuracy": 0.81546,
+          "top5_accuracy": 0.940422,
+          "num_tokens": 3273
+        }
+      ],
+      "eval_curve": [
+        {
+          "step": 0,
+          "train_loss": 5.966282,
+          "val_loss": 5.966948,
+          "train_acc": 0.002172,
+          "val_acc": 0.002128
+        },
+        {
+          "step": 30,
+          "train_loss": 3.425353,
+          "val_loss": 3.447044,
+          "train_acc": 0.313683,
+          "val_acc": 0.314989
+        },
+        {
+          "step": 60,
+          "train_loss": 1.824911,
+          "val_loss": 1.877744,
+          "train_acc": 0.648464,
+          "val_acc": 0.630891
+        },
+        {
+          "step": 90,
+          "train_loss": 1.052726,
+          "val_loss": 1.083234,
+          "train_acc": 0.814769,
+          "val_acc": 0.807844
+        },
+        {
+          "step": 120,
+          "train_loss": 0.868762,
+          "val_loss": 0.893752,
+          "train_acc": 0.825008,
+          "val_acc": 0.823047
+        }
+      ],
+      "sample_generation": "<|bos|>the small cat stepped softly across the green hill before the mist cleared while tiny",
+      "avg_tokens_per_sec": 1469.6,
+      "elapsed_sec": 20.904,
+      "peak_traced_mib": 359.11
+    },
+    {
+      "config": {
+        "experiment_id": "data_size_200docs",
+        "vocab_size": 384,
+        "n_layers": 2,
+        "n_heads": 4,
+        "d_model": 64,
+        "seq_len": 32,
+        "batch_size": 8,
+        "steps": 120,
+        "lr": 0.003,
+        "min_lr": 0.0003,
+        "warmup_steps": 12,
+        "weight_decay": 0.01,
+        "dropout": 0.0,
+        "grad_clip": 1.0,
+        "eval_interval": 30,
+        "early_stopping_patience": 0,
+        "min_delta": 0.001,
+        "seed": 42,
+        "max_train_docs": 200
+      },
+      "dataset": {
+        "dataset_id": "compositional_stories_n450_sub200",
+        "seed": 42,
+        "split_ratios": [
+          0.6978,
+          0.1511,
+          0.1511
+        ],
+        "counts": {
+          "train_docs": 200,
+          "val_docs": 68,
+          "test_docs": 68
+        },
+        "hashes": {
+          "dataset_sha256": "7827e097e7834e6eb70cfcb367b0abc4babbd066134b8ae5ebbef50983f2ce12",
+          "train_sha256": "5579320d7108b8a2e7f8fd785da2374125afe72bb15023c37eecaf933bf1df8d",
+          "val_sha256": "abbc231fbcf95860783040d42e0f1eb7793b9b4659c5aecb175f54ca0e2aa898",
+          "test_sha256": "2d97e632118c7cd24bfae7a8025b08a72b49461acd4aa9650f73aa5195996c1d"
+        },
+        "probe_prompt": "<|bos|>the small cat"
+      },
+      "dataset_stats": {
+        "dataset_id": "compositional_stories_n450_sub200",
+        "vocab_size": 384,
+        "train_docs_total": 200,
+        "train_docs_unique": 200,
+        "val_docs_total": 68,
+        "val_docs_unique": 68,
+        "test_docs_total": 68,
+        "test_docs_unique": 68,
+        "train_tokens": 9696,
+        "val_tokens": 3357,
+        "test_tokens": 3341,
+        "train_unique_tokens": 117,
+        "active_vocab_ratio": 0.304688,
+        "val_unseen_tokens": [],
+        "test_unseen_tokens": [],
+        "val_unseen_bigram_rate": 0.0,
+        "test_unseen_bigram_rate": 0.0,
+        "mean_train_doc_tokens": 48.48,
+        "min_train_doc_tokens": 34,
+        "max_train_doc_tokens": 61,
+        "leak_free": true
+      },
+      "parameter_count": 125248,
+      "steps_completed": 120,
+      "early_stopped": false,
+      "best_val_step": 120,
+      "best_val_loss": 0.784803,
+      "final_train": {
+        "split_name": "train",
+        "loss": 0.778193,
+        "perplexity": 2.1775,
+        "token_accuracy": 0.858467,
+        "top5_accuracy": 0.957666,
+        "num_tokens": 9496,
+        "num_documents": 200,
+        "mean_target_prob": 0.608354,
+        "mean_entropy": 2.004449,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_val": {
+        "split_name": "validation",
+        "loss": 0.784803,
+        "perplexity": 2.192,
+        "token_accuracy": 0.859532,
+        "top5_accuracy": 0.955002,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.602493,
+        "mean_entropy": 2.031265,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_test": {
+        "split_name": "test",
+        "loss": 0.790102,
+        "perplexity": 2.2036,
+        "token_accuracy": 0.857317,
+        "top5_accuracy": 0.958142,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.604206,
+        "mean_entropy": 2.022496,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_train": {
+        "split_name": "train",
+        "loss": 0.778193,
+        "perplexity": 2.1775,
+        "token_accuracy": 0.858467,
+        "top5_accuracy": 0.957666,
+        "num_tokens": 9496,
+        "num_documents": 200,
+        "mean_target_prob": 0.608354,
+        "mean_entropy": 2.004449,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_val": {
+        "split_name": "validation",
+        "loss": 0.784803,
+        "perplexity": 2.192,
+        "token_accuracy": 0.859532,
+        "top5_accuracy": 0.955002,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.602493,
+        "mean_entropy": 2.031265,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_test": {
+        "split_name": "test",
+        "loss": 0.790102,
+        "perplexity": 2.2036,
+        "token_accuracy": 0.857317,
+        "top5_accuracy": 0.958142,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.604206,
+        "mean_entropy": 2.022496,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "train_val_gap_final": 0.00661,
+      "train_test_gap_final": 0.011909,
+      "train_test_gap_best_ckpt": 0.011909,
+      "sequence_length_analysis": [
+        {
+          "context_length": 4,
+          "loss": 1.702311,
+          "perplexity": 5.4866,
+          "token_accuracy": 0.626642,
+          "top5_accuracy": 0.831042,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 8,
+          "loss": 1.257781,
+          "perplexity": 3.5176,
+          "token_accuracy": 0.736022,
+          "top5_accuracy": 0.89612,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 16,
+          "loss": 0.945205,
+          "perplexity": 2.5733,
+          "token_accuracy": 0.810877,
+          "top5_accuracy": 0.935228,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 24,
+          "loss": 0.824509,
+          "perplexity": 2.2808,
+          "token_accuracy": 0.846013,
+          "top5_accuracy": 0.949893,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 32,
+          "loss": 0.790102,
+          "perplexity": 2.2036,
+          "token_accuracy": 0.857317,
+          "top5_accuracy": 0.958142,
+          "num_tokens": 3273
+        }
+      ],
+      "eval_curve": [
+        {
+          "step": 0,
+          "train_loss": 5.966282,
+          "val_loss": 5.966948,
+          "train_acc": 0.002172,
+          "val_acc": 0.002128
+        },
+        {
+          "step": 30,
+          "train_loss": 3.429451,
+          "val_loss": 3.451495,
+          "train_acc": 0.336333,
+          "val_acc": 0.334144
+        },
+        {
+          "step": 60,
+          "train_loss": 1.726429,
+          "val_loss": 1.753802,
+          "train_acc": 0.704933,
+          "val_acc": 0.683794
+        },
+        {
+          "step": 90,
+          "train_loss": 0.937272,
+          "val_loss": 0.971521,
+          "train_acc": 0.826869,
+          "val_acc": 0.822438
+        },
+        {
+          "step": 120,
+          "train_loss": 0.771581,
+          "val_loss": 0.784803,
+          "train_acc": 0.858827,
+          "val_acc": 0.859532
+        }
+      ],
+      "sample_generation": "<|bos|>the small cat stepped softly around the quiet pond behind the stone wall and watc",
+      "avg_tokens_per_sec": 1575.5,
+      "elapsed_sec": 19.499,
+      "peak_traced_mib": 379.54
+    }
+  ],
+  "overfitting_stress_experiments": [
+    {
+      "config": {
+        "experiment_id": "overfit12_240steps_baseline",
+        "vocab_size": 384,
+        "n_layers": 2,
+        "n_heads": 4,
+        "d_model": 64,
+        "seq_len": 32,
+        "batch_size": 8,
+        "steps": 240,
+        "lr": 0.003,
+        "min_lr": 0.0003,
+        "warmup_steps": 12,
+        "weight_decay": 0.01,
+        "dropout": 0.0,
+        "grad_clip": 1.0,
+        "eval_interval": 20,
+        "early_stopping_patience": 0,
+        "min_delta": 0.001,
+        "seed": 42,
+        "max_train_docs": 12
+      },
+      "dataset": {
+        "dataset_id": "compositional_stories_n450_sub12",
+        "seed": 42,
+        "split_ratios": [
+          0.6978,
+          0.1511,
+          0.1511
+        ],
+        "counts": {
+          "train_docs": 12,
+          "val_docs": 68,
+          "test_docs": 68
+        },
+        "hashes": {
+          "dataset_sha256": "7827e097e7834e6eb70cfcb367b0abc4babbd066134b8ae5ebbef50983f2ce12",
+          "train_sha256": "5579320d7108b8a2e7f8fd785da2374125afe72bb15023c37eecaf933bf1df8d",
+          "val_sha256": "abbc231fbcf95860783040d42e0f1eb7793b9b4659c5aecb175f54ca0e2aa898",
+          "test_sha256": "2d97e632118c7cd24bfae7a8025b08a72b49461acd4aa9650f73aa5195996c1d"
+        },
+        "probe_prompt": "<|bos|>the small cat"
+      },
+      "dataset_stats": {
+        "dataset_id": "compositional_stories_n450_sub12",
+        "vocab_size": 384,
+        "train_docs_total": 12,
+        "train_docs_unique": 12,
+        "val_docs_total": 68,
+        "val_docs_unique": 68,
+        "test_docs_total": 68,
+        "test_docs_unique": 68,
+        "train_tokens": 593,
+        "val_tokens": 3357,
+        "test_tokens": 3341,
+        "train_unique_tokens": 106,
+        "active_vocab_ratio": 0.276042,
+        "val_unseen_tokens": [
+          114,
+          119,
+          264,
+          330,
+          333,
+          360,
+          362,
+          369,
+          373,
+          374,
+          380
+        ],
+        "test_unseen_tokens": [
+          114,
+          119,
+          264,
+          330,
+          333,
+          360,
+          362,
+          369,
+          373,
+          374,
+          380
+        ],
+        "val_unseen_bigram_rate": 0.121009,
+        "test_unseen_bigram_rate": 0.162236,
+        "mean_train_doc_tokens": 49.42,
+        "min_train_doc_tokens": 39,
+        "max_train_doc_tokens": 57,
+        "leak_free": true
+      },
+      "parameter_count": 125248,
+      "steps_completed": 240,
+      "early_stopped": false,
+      "best_val_step": 200,
+      "best_val_loss": 1.571763,
+      "final_train": {
+        "split_name": "train",
+        "loss": 0.49728,
+        "perplexity": 1.6442,
+        "token_accuracy": 0.881239,
+        "top5_accuracy": 0.960413,
+        "num_tokens": 581,
+        "num_documents": 12,
+        "mean_target_prob": 0.837568,
+        "mean_entropy": 0.540992,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_val": {
+        "split_name": "validation",
+        "loss": 1.576434,
+        "perplexity": 4.8377,
+        "token_accuracy": 0.750988,
+        "top5_accuracy": 0.850106,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.692414,
+        "mean_entropy": 0.854715,
+        "oots_token_count": 80,
+        "oots_mean_loss": 10.415476
+      },
+      "final_test": {
+        "split_name": "test",
+        "loss": 1.991874,
+        "perplexity": 7.3293,
+        "token_accuracy": 0.694164,
+        "top5_accuracy": 0.799572,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.638432,
+        "mean_entropy": 0.964342,
+        "oots_token_count": 119,
+        "oots_mean_loss": 10.60383
+      },
+      "best_ckpt_train": {
+        "split_name": "train",
+        "loss": 0.48331,
+        "perplexity": 1.6214,
+        "token_accuracy": 0.888124,
+        "top5_accuracy": 0.962134,
+        "num_tokens": 581,
+        "num_documents": 12,
+        "mean_target_prob": 0.835897,
+        "mean_entropy": 0.568072,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_val": {
+        "split_name": "validation",
+        "loss": 1.571763,
+        "perplexity": 4.8151,
+        "token_accuracy": 0.750988,
+        "top5_accuracy": 0.851627,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.687723,
+        "mean_entropy": 0.876058,
+        "oots_token_count": 80,
+        "oots_mean_loss": 10.45882
+      },
+      "best_ckpt_test": {
+        "split_name": "test",
+        "loss": 1.995684,
+        "perplexity": 7.3572,
+        "token_accuracy": 0.693859,
+        "top5_accuracy": 0.802933,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.633504,
+        "mean_entropy": 0.981369,
+        "oots_token_count": 119,
+        "oots_mean_loss": 10.629421
+      },
+      "train_val_gap_final": 1.079154,
+      "train_test_gap_final": 1.494594,
+      "train_test_gap_best_ckpt": 1.512374,
+      "sequence_length_analysis": [
+        {
+          "context_length": 4,
+          "loss": 2.887811,
+          "perplexity": 17.954,
+          "token_accuracy": 0.511457,
+          "top5_accuracy": 0.694775,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 8,
+          "loss": 2.411877,
+          "perplexity": 11.1549,
+          "token_accuracy": 0.604644,
+          "top5_accuracy": 0.748243,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 16,
+          "loss": 2.076267,
+          "perplexity": 7.9746,
+          "token_accuracy": 0.675527,
+          "top5_accuracy": 0.790712,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 24,
+          "loss": 1.94724,
+          "perplexity": 7.0093,
+          "token_accuracy": 0.70333,
+          "top5_accuracy": 0.808433,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 32,
+          "loss": 1.995684,
+          "perplexity": 7.3572,
+          "token_accuracy": 0.693859,
+          "top5_accuracy": 0.802933,
+          "num_tokens": 3273
+        }
+      ],
+      "eval_curve": [
+        {
+          "step": 0,
+          "train_loss": 5.959058,
+          "val_loss": 5.966948,
+          "train_acc": 0.006885,
+          "val_acc": 0.002128
+        },
+        {
+          "step": 20,
+          "train_loss": 3.934046,
+          "val_loss": 4.236405,
+          "train_acc": 0.339071,
+          "val_acc": 0.269687
+        },
+        {
+          "step": 40,
+          "train_loss": 2.279196,
+          "val_loss": 2.987446,
+          "train_acc": 0.609294,
+          "val_acc": 0.496503
+        },
+        {
+          "step": 60,
+          "train_loss": 1.235588,
+          "val_loss": 2.182549,
+          "train_acc": 0.753873,
+          "val_acc": 0.601095
+        },
+        {
+          "step": 80,
+          "train_loss": 0.751116,
+          "val_loss": 1.762779,
+          "train_acc": 0.864028,
+          "val_acc": 0.708422
+        },
+        {
+          "step": 100,
+          "train_loss": 0.635571,
+          "val_loss": 1.666101,
+          "train_acc": 0.870912,
+          "val_acc": 0.730921
+        },
+        {
+          "step": 120,
+          "train_loss": 0.562378,
+          "val_loss": 1.601462,
+          "train_acc": 0.874355,
+          "val_acc": 0.740347
+        },
+        {
+          "step": 140,
+          "train_loss": 0.527332,
+          "val_loss": 1.590977,
+          "train_acc": 0.876076,
+          "val_acc": 0.737914
+        },
+        {
+          "step": 160,
+          "train_loss": 0.530413,
+          "val_loss": 1.578953,
+          "train_acc": 0.879518,
+          "val_acc": 0.746123
+        },
+        {
+          "step": 180,
+          "train_loss": 0.498951,
+          "val_loss": 1.576317,
+          "train_acc": 0.888124,
+          "val_acc": 0.745515
+        },
+        {
+          "step": 200,
+          "train_loss": 0.48331,
+          "val_loss": 1.571763,
+          "train_acc": 0.888124,
+          "val_acc": 0.750988
+        },
+        {
+          "step": 220,
+          "train_loss": 0.492588,
+          "val_loss": 1.577154,
+          "train_acc": 0.886403,
+          "val_acc": 0.753116
+        },
+        {
+          "step": 240,
+          "train_loss": 0.49728,
+          "val_loss": 1.576434,
+          "train_acc": 0.881239,
+          "val_acc": 0.750988
+        }
+      ],
+      "sample_generation": "<|bos|>the small cat stepped softly beside the tall oak tree under the dark sky",
+      "avg_tokens_per_sec": 1251.9,
+      "elapsed_sec": 49.076,
+      "peak_traced_mib": 422.81
+    },
+    {
+      "config": {
+        "experiment_id": "overfit12_240steps_early_stop",
+        "vocab_size": 384,
+        "n_layers": 2,
+        "n_heads": 4,
+        "d_model": 64,
+        "seq_len": 32,
+        "batch_size": 8,
+        "steps": 240,
+        "lr": 0.003,
+        "min_lr": 0.0003,
+        "warmup_steps": 12,
+        "weight_decay": 0.01,
+        "dropout": 0.0,
+        "grad_clip": 1.0,
+        "eval_interval": 20,
+        "early_stopping_patience": 2,
+        "min_delta": 0.001,
+        "seed": 42,
+        "max_train_docs": 12
+      },
+      "dataset": {
+        "dataset_id": "compositional_stories_n450_sub12",
+        "seed": 42,
+        "split_ratios": [
+          0.6978,
+          0.1511,
+          0.1511
+        ],
+        "counts": {
+          "train_docs": 12,
+          "val_docs": 68,
+          "test_docs": 68
+        },
+        "hashes": {
+          "dataset_sha256": "7827e097e7834e6eb70cfcb367b0abc4babbd066134b8ae5ebbef50983f2ce12",
+          "train_sha256": "5579320d7108b8a2e7f8fd785da2374125afe72bb15023c37eecaf933bf1df8d",
+          "val_sha256": "abbc231fbcf95860783040d42e0f1eb7793b9b4659c5aecb175f54ca0e2aa898",
+          "test_sha256": "2d97e632118c7cd24bfae7a8025b08a72b49461acd4aa9650f73aa5195996c1d"
+        },
+        "probe_prompt": "<|bos|>the small cat"
+      },
+      "dataset_stats": {
+        "dataset_id": "compositional_stories_n450_sub12",
+        "vocab_size": 384,
+        "train_docs_total": 12,
+        "train_docs_unique": 12,
+        "val_docs_total": 68,
+        "val_docs_unique": 68,
+        "test_docs_total": 68,
+        "test_docs_unique": 68,
+        "train_tokens": 593,
+        "val_tokens": 3357,
+        "test_tokens": 3341,
+        "train_unique_tokens": 106,
+        "active_vocab_ratio": 0.276042,
+        "val_unseen_tokens": [
+          114,
+          119,
+          264,
+          330,
+          333,
+          360,
+          362,
+          369,
+          373,
+          374,
+          380
+        ],
+        "test_unseen_tokens": [
+          114,
+          119,
+          264,
+          330,
+          333,
+          360,
+          362,
+          369,
+          373,
+          374,
+          380
+        ],
+        "val_unseen_bigram_rate": 0.121009,
+        "test_unseen_bigram_rate": 0.162236,
+        "mean_train_doc_tokens": 49.42,
+        "min_train_doc_tokens": 39,
+        "max_train_doc_tokens": 57,
+        "leak_free": true
+      },
+      "parameter_count": 125248,
+      "steps_completed": 240,
+      "early_stopped": true,
+      "best_val_step": 200,
+      "best_val_loss": 1.571763,
+      "final_train": {
+        "split_name": "train",
+        "loss": 0.49728,
+        "perplexity": 1.6442,
+        "token_accuracy": 0.881239,
+        "top5_accuracy": 0.960413,
+        "num_tokens": 581,
+        "num_documents": 12,
+        "mean_target_prob": 0.837568,
+        "mean_entropy": 0.540992,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_val": {
+        "split_name": "validation",
+        "loss": 1.576434,
+        "perplexity": 4.8377,
+        "token_accuracy": 0.750988,
+        "top5_accuracy": 0.850106,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.692414,
+        "mean_entropy": 0.854715,
+        "oots_token_count": 80,
+        "oots_mean_loss": 10.415476
+      },
+      "final_test": {
+        "split_name": "test",
+        "loss": 1.991874,
+        "perplexity": 7.3293,
+        "token_accuracy": 0.694164,
+        "top5_accuracy": 0.799572,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.638432,
+        "mean_entropy": 0.964342,
+        "oots_token_count": 119,
+        "oots_mean_loss": 10.60383
+      },
+      "best_ckpt_train": {
+        "split_name": "train",
+        "loss": 0.48331,
+        "perplexity": 1.6214,
+        "token_accuracy": 0.888124,
+        "top5_accuracy": 0.962134,
+        "num_tokens": 581,
+        "num_documents": 12,
+        "mean_target_prob": 0.835897,
+        "mean_entropy": 0.568072,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_val": {
+        "split_name": "validation",
+        "loss": 1.571763,
+        "perplexity": 4.8151,
+        "token_accuracy": 0.750988,
+        "top5_accuracy": 0.851627,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.687723,
+        "mean_entropy": 0.876058,
+        "oots_token_count": 80,
+        "oots_mean_loss": 10.45882
+      },
+      "best_ckpt_test": {
+        "split_name": "test",
+        "loss": 1.995684,
+        "perplexity": 7.3572,
+        "token_accuracy": 0.693859,
+        "top5_accuracy": 0.802933,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.633504,
+        "mean_entropy": 0.981369,
+        "oots_token_count": 119,
+        "oots_mean_loss": 10.629421
+      },
+      "train_val_gap_final": 1.079154,
+      "train_test_gap_final": 1.494594,
+      "train_test_gap_best_ckpt": 1.512374,
+      "sequence_length_analysis": [
+        {
+          "context_length": 4,
+          "loss": 2.887811,
+          "perplexity": 17.954,
+          "token_accuracy": 0.511457,
+          "top5_accuracy": 0.694775,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 8,
+          "loss": 2.411877,
+          "perplexity": 11.1549,
+          "token_accuracy": 0.604644,
+          "top5_accuracy": 0.748243,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 16,
+          "loss": 2.076267,
+          "perplexity": 7.9746,
+          "token_accuracy": 0.675527,
+          "top5_accuracy": 0.790712,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 24,
+          "loss": 1.94724,
+          "perplexity": 7.0093,
+          "token_accuracy": 0.70333,
+          "top5_accuracy": 0.808433,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 32,
+          "loss": 1.995684,
+          "perplexity": 7.3572,
+          "token_accuracy": 0.693859,
+          "top5_accuracy": 0.802933,
+          "num_tokens": 3273
+        }
+      ],
+      "eval_curve": [
+        {
+          "step": 0,
+          "train_loss": 5.959058,
+          "val_loss": 5.966948,
+          "train_acc": 0.006885,
+          "val_acc": 0.002128
+        },
+        {
+          "step": 20,
+          "train_loss": 3.934046,
+          "val_loss": 4.236405,
+          "train_acc": 0.339071,
+          "val_acc": 0.269687
+        },
+        {
+          "step": 40,
+          "train_loss": 2.279196,
+          "val_loss": 2.987446,
+          "train_acc": 0.609294,
+          "val_acc": 0.496503
+        },
+        {
+          "step": 60,
+          "train_loss": 1.235588,
+          "val_loss": 2.182549,
+          "train_acc": 0.753873,
+          "val_acc": 0.601095
+        },
+        {
+          "step": 80,
+          "train_loss": 0.751116,
+          "val_loss": 1.762779,
+          "train_acc": 0.864028,
+          "val_acc": 0.708422
+        },
+        {
+          "step": 100,
+          "train_loss": 0.635571,
+          "val_loss": 1.666101,
+          "train_acc": 0.870912,
+          "val_acc": 0.730921
+        },
+        {
+          "step": 120,
+          "train_loss": 0.562378,
+          "val_loss": 1.601462,
+          "train_acc": 0.874355,
+          "val_acc": 0.740347
+        },
+        {
+          "step": 140,
+          "train_loss": 0.527332,
+          "val_loss": 1.590977,
+          "train_acc": 0.876076,
+          "val_acc": 0.737914
+        },
+        {
+          "step": 160,
+          "train_loss": 0.530413,
+          "val_loss": 1.578953,
+          "train_acc": 0.879518,
+          "val_acc": 0.746123
+        },
+        {
+          "step": 180,
+          "train_loss": 0.498951,
+          "val_loss": 1.576317,
+          "train_acc": 0.888124,
+          "val_acc": 0.745515
+        },
+        {
+          "step": 200,
+          "train_loss": 0.48331,
+          "val_loss": 1.571763,
+          "train_acc": 0.888124,
+          "val_acc": 0.750988
+        },
+        {
+          "step": 220,
+          "train_loss": 0.492588,
+          "val_loss": 1.577154,
+          "train_acc": 0.886403,
+          "val_acc": 0.753116
+        },
+        {
+          "step": 240,
+          "train_loss": 0.49728,
+          "val_loss": 1.576434,
+          "train_acc": 0.881239,
+          "val_acc": 0.750988
+        }
+      ],
+      "sample_generation": "<|bos|>the small cat stepped softly beside the tall oak tree under the dark sky",
+      "avg_tokens_per_sec": 1505.4,
+      "elapsed_sec": 40.813,
+      "peak_traced_mib": 444.26
+    },
+    {
+      "config": {
+        "experiment_id": "overfit12_240steps_wd0.15",
+        "vocab_size": 384,
+        "n_layers": 2,
+        "n_heads": 4,
+        "d_model": 64,
+        "seq_len": 32,
+        "batch_size": 8,
+        "steps": 240,
+        "lr": 0.003,
+        "min_lr": 0.0003,
+        "warmup_steps": 12,
+        "weight_decay": 0.15,
+        "dropout": 0.0,
+        "grad_clip": 1.0,
+        "eval_interval": 20,
+        "early_stopping_patience": 0,
+        "min_delta": 0.001,
+        "seed": 42,
+        "max_train_docs": 12
+      },
+      "dataset": {
+        "dataset_id": "compositional_stories_n450_sub12",
+        "seed": 42,
+        "split_ratios": [
+          0.6978,
+          0.1511,
+          0.1511
+        ],
+        "counts": {
+          "train_docs": 12,
+          "val_docs": 68,
+          "test_docs": 68
+        },
+        "hashes": {
+          "dataset_sha256": "7827e097e7834e6eb70cfcb367b0abc4babbd066134b8ae5ebbef50983f2ce12",
+          "train_sha256": "5579320d7108b8a2e7f8fd785da2374125afe72bb15023c37eecaf933bf1df8d",
+          "val_sha256": "abbc231fbcf95860783040d42e0f1eb7793b9b4659c5aecb175f54ca0e2aa898",
+          "test_sha256": "2d97e632118c7cd24bfae7a8025b08a72b49461acd4aa9650f73aa5195996c1d"
+        },
+        "probe_prompt": "<|bos|>the small cat"
+      },
+      "dataset_stats": {
+        "dataset_id": "compositional_stories_n450_sub12",
+        "vocab_size": 384,
+        "train_docs_total": 12,
+        "train_docs_unique": 12,
+        "val_docs_total": 68,
+        "val_docs_unique": 68,
+        "test_docs_total": 68,
+        "test_docs_unique": 68,
+        "train_tokens": 593,
+        "val_tokens": 3357,
+        "test_tokens": 3341,
+        "train_unique_tokens": 106,
+        "active_vocab_ratio": 0.276042,
+        "val_unseen_tokens": [
+          114,
+          119,
+          264,
+          330,
+          333,
+          360,
+          362,
+          369,
+          373,
+          374,
+          380
+        ],
+        "test_unseen_tokens": [
+          114,
+          119,
+          264,
+          330,
+          333,
+          360,
+          362,
+          369,
+          373,
+          374,
+          380
+        ],
+        "val_unseen_bigram_rate": 0.121009,
+        "test_unseen_bigram_rate": 0.162236,
+        "mean_train_doc_tokens": 49.42,
+        "min_train_doc_tokens": 39,
+        "max_train_doc_tokens": 57,
+        "leak_free": true
+      },
+      "parameter_count": 125248,
+      "steps_completed": 240,
+      "early_stopped": false,
+      "best_val_step": 200,
+      "best_val_loss": 1.559012,
+      "final_train": {
+        "split_name": "train",
+        "loss": 0.493568,
+        "perplexity": 1.6382,
+        "token_accuracy": 0.884682,
+        "top5_accuracy": 0.960413,
+        "num_tokens": 581,
+        "num_documents": 12,
+        "mean_target_prob": 0.834079,
+        "mean_entropy": 0.576301,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_val": {
+        "split_name": "validation",
+        "loss": 1.564002,
+        "perplexity": 4.7779,
+        "token_accuracy": 0.752508,
+        "top5_accuracy": 0.849194,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.688341,
+        "mean_entropy": 0.901034,
+        "oots_token_count": 80,
+        "oots_mean_loss": 10.243517
+      },
+      "final_test": {
+        "split_name": "test",
+        "loss": 1.975418,
+        "perplexity": 7.2096,
+        "token_accuracy": 0.697525,
+        "top5_accuracy": 0.799878,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.634846,
+        "mean_entropy": 1.015458,
+        "oots_token_count": 119,
+        "oots_mean_loss": 10.411357
+      },
+      "best_ckpt_train": {
+        "split_name": "train",
+        "loss": 0.482087,
+        "perplexity": 1.6195,
+        "token_accuracy": 0.889845,
+        "top5_accuracy": 0.962134,
+        "num_tokens": 581,
+        "num_documents": 12,
+        "mean_target_prob": 0.832559,
+        "mean_entropy": 0.601777,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_val": {
+        "split_name": "validation",
+        "loss": 1.559012,
+        "perplexity": 4.7541,
+        "token_accuracy": 0.752508,
+        "top5_accuracy": 0.851019,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.683952,
+        "mean_entropy": 0.922129,
+        "oots_token_count": 80,
+        "oots_mean_loss": 10.297607
+      },
+      "best_ckpt_test": {
+        "split_name": "test",
+        "loss": 1.978923,
+        "perplexity": 7.235,
+        "token_accuracy": 0.696914,
+        "top5_accuracy": 0.802933,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.630284,
+        "mean_entropy": 1.031242,
+        "oots_token_count": 119,
+        "oots_mean_loss": 10.448432
+      },
+      "train_val_gap_final": 1.070434,
+      "train_test_gap_final": 1.48185,
+      "train_test_gap_best_ckpt": 1.496836,
+      "sequence_length_analysis": [
+        {
+          "context_length": 4,
+          "loss": 2.851126,
+          "perplexity": 17.3073,
+          "token_accuracy": 0.515735,
+          "top5_accuracy": 0.699664,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 8,
+          "loss": 2.386118,
+          "perplexity": 10.8712,
+          "token_accuracy": 0.610755,
+          "top5_accuracy": 0.74916,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 16,
+          "loss": 2.058765,
+          "perplexity": 7.8363,
+          "token_accuracy": 0.677666,
+          "top5_accuracy": 0.791017,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 24,
+          "loss": 1.931189,
+          "perplexity": 6.8977,
+          "token_accuracy": 0.706386,
+          "top5_accuracy": 0.809349,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 32,
+          "loss": 1.978923,
+          "perplexity": 7.235,
+          "token_accuracy": 0.696914,
+          "top5_accuracy": 0.802933,
+          "num_tokens": 3273
+        }
+      ],
+      "eval_curve": [
+        {
+          "step": 0,
+          "train_loss": 5.959058,
+          "val_loss": 5.966948,
+          "train_acc": 0.006885,
+          "val_acc": 0.002128
+        },
+        {
+          "step": 20,
+          "train_loss": 3.939011,
+          "val_loss": 4.240485,
+          "train_acc": 0.340792,
+          "val_acc": 0.270599
+        },
+        {
+          "step": 40,
+          "train_loss": 2.294728,
+          "val_loss": 2.999587,
+          "train_acc": 0.604131,
+          "val_acc": 0.494983
+        },
+        {
+          "step": 60,
+          "train_loss": 1.254023,
+          "val_loss": 2.197456,
+          "train_acc": 0.75043,
+          "val_acc": 0.59775
+        },
+        {
+          "step": 80,
+          "train_loss": 0.763528,
+          "val_loss": 1.77258,
+          "train_acc": 0.864028,
+          "val_acc": 0.702949
+        },
+        {
+          "step": 100,
+          "train_loss": 0.647007,
+          "val_loss": 1.67056,
+          "train_acc": 0.86747,
+          "val_acc": 0.725753
+        },
+        {
+          "step": 120,
+          "train_loss": 0.564592,
+          "val_loss": 1.601631,
+          "train_acc": 0.874355,
+          "val_acc": 0.740043
+        },
+        {
+          "step": 140,
+          "train_loss": 0.527829,
+          "val_loss": 1.583932,
+          "train_acc": 0.874355,
+          "val_acc": 0.737914
+        },
+        {
+          "step": 160,
+          "train_loss": 0.532239,
+          "val_loss": 1.572087,
+          "train_acc": 0.88296,
+          "val_acc": 0.748556
+        },
+        {
+          "step": 180,
+          "train_loss": 0.497135,
+          "val_loss": 1.564602,
+          "train_acc": 0.889845,
+          "val_acc": 0.747948
+        },
+        {
+          "step": 200,
+          "train_loss": 0.482087,
+          "val_loss": 1.559012,
+          "train_acc": 0.889845,
+          "val_acc": 0.752508
+        },
+        {
+          "step": 220,
+          "train_loss": 0.490248,
+          "val_loss": 1.565782,
+          "train_acc": 0.886403,
+          "val_acc": 0.752508
+        },
+        {
+          "step": 240,
+          "train_loss": 0.493568,
+          "val_loss": 1.564002,
+          "train_acc": 0.884682,
+          "val_acc": 0.752508
+        }
+      ],
+      "sample_generation": "<|bos|>the small cat stepped softly beside the tall oak tree under the dark sky",
+      "avg_tokens_per_sec": 1392.6,
+      "elapsed_sec": 44.119,
+      "peak_traced_mib": 433.31
+    },
+    {
+      "config": {
+        "experiment_id": "overfit12_240steps_drop0.15",
+        "vocab_size": 384,
+        "n_layers": 2,
+        "n_heads": 4,
+        "d_model": 64,
+        "seq_len": 32,
+        "batch_size": 8,
+        "steps": 240,
+        "lr": 0.003,
+        "min_lr": 0.0003,
+        "warmup_steps": 12,
+        "weight_decay": 0.01,
+        "dropout": 0.15,
+        "grad_clip": 1.0,
+        "eval_interval": 20,
+        "early_stopping_patience": 0,
+        "min_delta": 0.001,
+        "seed": 42,
+        "max_train_docs": 12
+      },
+      "dataset": {
+        "dataset_id": "compositional_stories_n450_sub12",
+        "seed": 42,
+        "split_ratios": [
+          0.6978,
+          0.1511,
+          0.1511
+        ],
+        "counts": {
+          "train_docs": 12,
+          "val_docs": 68,
+          "test_docs": 68
+        },
+        "hashes": {
+          "dataset_sha256": "7827e097e7834e6eb70cfcb367b0abc4babbd066134b8ae5ebbef50983f2ce12",
+          "train_sha256": "5579320d7108b8a2e7f8fd785da2374125afe72bb15023c37eecaf933bf1df8d",
+          "val_sha256": "abbc231fbcf95860783040d42e0f1eb7793b9b4659c5aecb175f54ca0e2aa898",
+          "test_sha256": "2d97e632118c7cd24bfae7a8025b08a72b49461acd4aa9650f73aa5195996c1d"
+        },
+        "probe_prompt": "<|bos|>the small cat"
+      },
+      "dataset_stats": {
+        "dataset_id": "compositional_stories_n450_sub12",
+        "vocab_size": 384,
+        "train_docs_total": 12,
+        "train_docs_unique": 12,
+        "val_docs_total": 68,
+        "val_docs_unique": 68,
+        "test_docs_total": 68,
+        "test_docs_unique": 68,
+        "train_tokens": 593,
+        "val_tokens": 3357,
+        "test_tokens": 3341,
+        "train_unique_tokens": 106,
+        "active_vocab_ratio": 0.276042,
+        "val_unseen_tokens": [
+          114,
+          119,
+          264,
+          330,
+          333,
+          360,
+          362,
+          369,
+          373,
+          374,
+          380
+        ],
+        "test_unseen_tokens": [
+          114,
+          119,
+          264,
+          330,
+          333,
+          360,
+          362,
+          369,
+          373,
+          374,
+          380
+        ],
+        "val_unseen_bigram_rate": 0.121009,
+        "test_unseen_bigram_rate": 0.162236,
+        "mean_train_doc_tokens": 49.42,
+        "min_train_doc_tokens": 39,
+        "max_train_doc_tokens": 57,
+        "leak_free": true
+      },
+      "parameter_count": 125248,
+      "steps_completed": 240,
+      "early_stopped": false,
+      "best_val_step": 180,
+      "best_val_loss": 1.632156,
+      "final_train": {
+        "split_name": "train",
+        "loss": 0.450553,
+        "perplexity": 1.5692,
+        "token_accuracy": 0.889845,
+        "top5_accuracy": 0.969019,
+        "num_tokens": 581,
+        "num_documents": 12,
+        "mean_target_prob": 0.843995,
+        "mean_entropy": 0.503809,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "final_val": {
+        "split_name": "validation",
+        "loss": 1.635601,
+        "perplexity": 5.1325,
+        "token_accuracy": 0.750684,
+        "top5_accuracy": 0.848282,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.697266,
+        "mean_entropy": 0.767914,
+        "oots_token_count": 80,
+        "oots_mean_loss": 10.918196
+      },
+      "final_test": {
+        "split_name": "test",
+        "loss": 2.03861,
+        "perplexity": 7.6799,
+        "token_accuracy": 0.705775,
+        "top5_accuracy": 0.808738,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.650979,
+        "mean_entropy": 0.847371,
+        "oots_token_count": 119,
+        "oots_mean_loss": 11.195702
+      },
+      "best_ckpt_train": {
+        "split_name": "train",
+        "loss": 0.483356,
+        "perplexity": 1.6215,
+        "token_accuracy": 0.889845,
+        "top5_accuracy": 0.963855,
+        "num_tokens": 581,
+        "num_documents": 12,
+        "mean_target_prob": 0.832547,
+        "mean_entropy": 0.568282,
+        "oots_token_count": 0,
+        "oots_mean_loss": null
+      },
+      "best_ckpt_val": {
+        "split_name": "validation",
+        "loss": 1.632156,
+        "perplexity": 5.1149,
+        "token_accuracy": 0.742779,
+        "top5_accuracy": 0.844938,
+        "num_tokens": 3289,
+        "num_documents": 68,
+        "mean_target_prob": 0.683392,
+        "mean_entropy": 0.848464,
+        "oots_token_count": 80,
+        "oots_mean_loss": 10.848086
+      },
+      "best_ckpt_test": {
+        "split_name": "test",
+        "loss": 2.034899,
+        "perplexity": 7.6515,
+        "token_accuracy": 0.693859,
+        "top5_accuracy": 0.805072,
+        "num_tokens": 3273,
+        "num_documents": 68,
+        "mean_target_prob": 0.63724,
+        "mean_entropy": 0.925289,
+        "oots_token_count": 119,
+        "oots_mean_loss": 11.126679
+      },
+      "train_val_gap_final": 1.185048,
+      "train_test_gap_final": 1.588057,
+      "train_test_gap_best_ckpt": 1.551543,
+      "sequence_length_analysis": [
+        {
+          "context_length": 4,
+          "loss": 3.036428,
+          "perplexity": 20.8307,
+          "token_accuracy": 0.501986,
+          "top5_accuracy": 0.693553,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 8,
+          "loss": 2.517346,
+          "perplexity": 12.3957,
+          "token_accuracy": 0.600061,
+          "top5_accuracy": 0.749465,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 16,
+          "loss": 2.156853,
+          "perplexity": 8.6439,
+          "token_accuracy": 0.669722,
+          "top5_accuracy": 0.790406,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 24,
+          "loss": 2.00339,
+          "perplexity": 7.4141,
+          "token_accuracy": 0.697831,
+          "top5_accuracy": 0.804155,
+          "num_tokens": 3273
+        },
+        {
+          "context_length": 32,
+          "loss": 2.034899,
+          "perplexity": 7.6515,
+          "token_accuracy": 0.693859,
+          "top5_accuracy": 0.805072,
+          "num_tokens": 3273
+        }
+      ],
+      "eval_curve": [
+        {
+          "step": 0,
+          "train_loss": 5.959058,
+          "val_loss": 5.966948,
+          "train_acc": 0.006885,
+          "val_acc": 0.002128
+        },
+        {
+          "step": 20,
+          "train_loss": 4.06805,
+          "val_loss": 4.338954,
+          "train_acc": 0.222031,
+          "val_acc": 0.178778
+        },
+        {
+          "step": 40,
+          "train_loss": 2.549616,
+          "val_loss": 3.277675,
+          "train_acc": 0.468158,
+          "val_acc": 0.384007
+        },
+        {
+          "step": 60,
+          "train_loss": 1.518419,
+          "val_loss": 2.527896,
+          "train_acc": 0.703959,
+          "val_acc": 0.545455
+        },
+        {
+          "step": 80,
+          "train_loss": 0.921783,
+          "val_loss": 2.055752,
+          "train_acc": 0.788296,
+          "val_acc": 0.623594
+        },
+        {
+          "step": 100,
+          "train_loss": 0.720949,
+          "val_loss": 1.843689,
+          "train_acc": 0.857143,
+          "val_acc": 0.691396
+        },
+        {
+          "step": 120,
+          "train_loss": 0.567391,
+          "val_loss": 1.695593,
+          "train_acc": 0.869191,
+          "val_acc": 0.720888
+        },
+        {
+          "step": 140,
+          "train_loss": 0.520555,
+          "val_loss": 1.674567,
+          "train_acc": 0.881239,
+          "val_acc": 0.73305
+        },
+        {
+          "step": 160,
+          "train_loss": 0.508168,
+          "val_loss": 1.644479,
+          "train_acc": 0.879518,
+          "val_acc": 0.739739
+        },
+        {
+          "step": 180,
+          "train_loss": 0.483356,
+          "val_loss": 1.632156,
+          "train_acc": 0.889845,
+          "val_acc": 0.742779
+        },
+        {
+          "step": 200,
+          "train_loss": 0.455733,
+          "val_loss": 1.640832,
+          "train_acc": 0.886403,
+          "val_acc": 0.748556
+        },
+        {
+          "step": 220,
+          "train_loss": 0.453826,
+          "val_loss": 1.63479,
+          "train_acc": 0.886403,
+          "val_acc": 0.750988
+        },
+        {
+          "step": 240,
+          "train_loss": 0.450553,
+          "val_loss": 1.635601,
+          "train_acc": 0.889845,
+          "val_acc": 0.750684
+        }
+      ],
+      "sample_generation": "<|bos|>the small cat stepped softly beside the tall oak tree under the dark sky",
+      "avg_tokens_per_sec": 1184.2,
+      "elapsed_sec": 51.882,
+      "peak_traced_mib": 404.76
+    }
+  ]
+}

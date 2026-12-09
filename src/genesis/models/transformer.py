@@ -21,7 +21,7 @@ from typing import Any
 
 import numpy as np
 
-from genesis.autograd.tensor import Tensor, concatenate, embedding_lookup
+from genesis.autograd.tensor import Tensor, concatenate, embedding_lookup, no_grad
 
 
 @dataclass(frozen=True)
@@ -37,6 +37,7 @@ class TransformerConfig:
     rms_norm_eps: float = 1e-5
     rope_base: float = 10000.0
     tie_embeddings: bool = True
+    dropout: float = 0.0
     seed: int = 42
     dtype: str = "float32"
 
@@ -45,6 +46,8 @@ class TransformerConfig:
             raise ValueError("vocab_size must be >= 1")
         if self.max_seq_len < 2:
             raise ValueError("max_seq_len must be >= 2")
+        if not 0.0 <= self.dropout < 1.0:
+            raise ValueError(f"dropout must be in [0.0, 1.0), got {self.dropout}")
         if self.d_model % self.n_heads != 0:
             raise ValueError(
                 f"d_model ({self.d_model}) must be divisible by n_heads ({self.n_heads})"
@@ -271,6 +274,7 @@ class TransformerBlock:
         layer_idx: int,
     ) -> None:
         self.layer_idx = layer_idx
+        self.dropout = cfg.dropout
         dtype = cfg.np_dtype
         self.norm1 = RMSNorm(cfg.d_model, eps=cfg.rms_norm_eps, label=f"block_{layer_idx}.norm1", dtype=dtype)
         self.attn = CausalSelfAttention(cfg, rng, layer_idx)
@@ -292,11 +296,26 @@ class TransformerBlock:
         cos: np.ndarray,
         sin: np.ndarray,
         causal_mask: np.ndarray,
+        training: bool = False,
+        drop_rng: np.random.Generator | None = None,
     ) -> Tensor:
-        h = x + self.attn.forward(self.norm1.forward(x), cos, sin, causal_mask)
-        out = h + self.ffn.forward(self.norm2.forward(h))
+        attn_out = self.attn.forward(self.norm1.forward(x), cos, sin, causal_mask)
+        if training and self.dropout > 0.0 and drop_rng is not None:
+            attn_out = _apply_dropout(attn_out, self.dropout, drop_rng)
+        h = x + attn_out
+        ffn_out = self.ffn.forward(self.norm2.forward(h))
+        if training and self.dropout > 0.0 and drop_rng is not None:
+            ffn_out = _apply_dropout(ffn_out, self.dropout, drop_rng)
+        out = h + ffn_out
         self.last_output = out
         return out
+
+
+def _apply_dropout(x: Tensor, p: float, rng: np.random.Generator) -> Tensor:
+    """Inverted dropout applied strictly during training when ``p > 0.0``."""
+    keep_prob = 1.0 - p
+    mask = (rng.random(x.shape) < keep_prob).astype(x.dtype) / np.asarray(keep_prob, dtype=x.dtype)
+    return x * Tensor(mask, requires_grad=False, dtype=x.dtype)
 
 
 class DecoderOnlyTransformer:
@@ -341,6 +360,18 @@ class DecoderOnlyTransformer:
         )
         self.last_emb_output: Tensor | None = None
         self.last_final_norm_output: Tensor | None = None
+        self.training: bool = True
+        self._dropout_rng = np.random.Generator(np.random.PCG64(config.seed + 1009))
+
+    def train(self, mode: bool = True) -> DecoderOnlyTransformer:
+        """Enable or disable training-only regularization layers (e.g., dropout)."""
+        self.training = bool(mode)
+        return self
+
+    def eval(self) -> DecoderOnlyTransformer:
+        """Switch model into deterministic evaluation mode."""
+        self.training = False
+        return self
 
     def parameters(self) -> list[Tensor]:
         params = [self.tok_emb]
@@ -373,9 +404,18 @@ class DecoderOnlyTransformer:
             )
 
         h = embedding_lookup(self.tok_emb, ids)
+        if self.training and self.config.dropout > 0.0:
+            h = _apply_dropout(h, self.config.dropout, self._dropout_rng)
         self.last_emb_output = h
         for block in self.blocks:
-            h = block.forward(h, self.rope_cos, self.rope_sin, self.causal_mask)
+            h = block.forward(
+                h,
+                self.rope_cos,
+                self.rope_sin,
+                self.causal_mask,
+                training=self.training,
+                drop_rng=self._dropout_rng,
+            )
         h = self.final_norm.forward(h)
         self.last_final_norm_output = h
 
@@ -397,28 +437,33 @@ class DecoderOnlyTransformer:
             raise ValueError("prompt_ids must contain at least one token")
         rng = np.random.Generator(np.random.PCG64(seed))
         tokens = list(prompt_ids)
+        prev_training = self.training
+        self.eval()
+        try:
+            with no_grad():
+                for _ in range(max_new_tokens):
+                    ctx = tokens[-self.config.max_seq_len :]
+                    logits = self.forward(np.array([ctx], dtype=np.int64)).data[0, -1, :]
 
-        for _ in range(max_new_tokens):
-            ctx = tokens[-self.config.max_seq_len :]
-            logits = self.forward(np.array([ctx], dtype=np.int64)).data[0, -1, :]
+                    if temperature <= 0.0:
+                        next_id = int(np.argmax(logits))
+                    else:
+                        scaled = logits.astype(np.float64) / float(temperature)
+                        if top_k > 0 and top_k < scaled.size:
+                            keep_idx = np.argpartition(scaled, -top_k)[-top_k:]
+                            filtered = np.full_like(scaled, -np.inf)
+                            filtered[keep_idx] = scaled[keep_idx]
+                            scaled = filtered
+                        shifted = scaled - np.max(scaled)
+                        probs = np.exp(shifted)
+                        probs /= np.sum(probs)
+                        next_id = int(rng.choice(scaled.size, p=probs))
 
-            if temperature <= 0.0:
-                next_id = int(np.argmax(logits))
-            else:
-                scaled = logits.astype(np.float64) / float(temperature)
-                if top_k > 0 and top_k < scaled.size:
-                    keep_idx = np.argpartition(scaled, -top_k)[-top_k:]
-                    filtered = np.full_like(scaled, -np.inf)
-                    filtered[keep_idx] = scaled[keep_idx]
-                    scaled = filtered
-                shifted = scaled - np.max(scaled)
-                probs = np.exp(shifted)
-                probs /= np.sum(probs)
-                next_id = int(rng.choice(scaled.size, p=probs))
-
-            tokens.append(next_id)
-            if eos_token_id is not None and next_id == eos_token_id:
-                break
+                    tokens.append(next_id)
+                    if eos_token_id is not None and next_id == eos_token_id:
+                        break
+        finally:
+            self.train(prev_training)
         return tokens
 
     def save_checkpoint(

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import time
-from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -20,7 +19,7 @@ from genesis.evaluation.datasets import (
     encode_split_documents,
     split_documents,
 )
-from genesis.evaluation.metrics import cross_entropy_stats, perplexity_from_loss
+from genesis.evaluation.metrics import perplexity_from_loss
 from genesis.models.transformer import DecoderOnlyTransformer
 from genesis.telemetry.transformer_runner import build_tiny_language_corpus
 from genesis.tokenizer.bpe import ByteLevelBPETokenizer
@@ -76,13 +75,13 @@ def _evaluate_window_pairs(
     split_name: str = "eval",
     num_documents: int = 0,
 ) -> SplitEvalResult:
-    """Evaluate aligned ``(x, y)`` pairs under ``no_grad()`` grouped by exact length."""
+    """Evaluate aligned ``(x, y)`` pairs under ``no_grad()`` with tight length-sorted batching."""
     if not pairs:
         raise ValueError(f"No valid evaluation token pairs in split {split_name!r}")
 
-    by_len: dict[int, list[tuple[np.ndarray, np.ndarray]]] = defaultdict(list)
-    for x, y in pairs:
-        by_len[len(x)].append((x, y))
+    # Sort descending by sequence length so equal/similar chunks fill full BLAS batches
+    # while right-padding tail slots (which causal attention ignores cleanly).
+    ordered = sorted(pairs, key=lambda pair: len(pair[0]), reverse=True)
 
     total_nll = 0.0
     total_tokens = 0
@@ -98,39 +97,57 @@ def _evaluate_window_pairs(
         model.eval()
     try:
         with no_grad():
-            for length in sorted(by_len.keys()):
-                group = by_len[length]
-                for start in range(0, len(group), batch_size):
-                    batch = group[start : start + batch_size]
+            for start in range(0, len(ordered), batch_size):
+                batch = ordered[start : start + batch_size]
+                max_len = len(batch[0][0])
+                bsz = len(batch)
+                if all(len(item[0]) == max_len for item in batch):
                     xb = np.stack([item[0] for item in batch], axis=0)
                     yb = np.stack([item[1] for item in batch], axis=0)
                     logits = model.forward(xb).data
-                    nll_sum, n_tok, c1, c5 = cross_entropy_stats(logits, yb)
-                    total_nll += nll_sum
-                    total_tokens += n_tok
-                    total_top1 += c1
-                    total_top5 += c5
-
-                    # Exact target confidence, entropy, and OOTS breakdown in float64.
                     f_logits = logits.reshape(-1, logits.shape[-1]).astype(np.float64)
                     f_targets = yb.reshape(-1)
-                    shifted = f_logits - np.max(f_logits, axis=1, keepdims=True)
-                    exp_s = np.exp(shifted)
-                    probs = exp_s / np.sum(exp_s, axis=1, keepdims=True)
-                    log_probs = shifted - np.log(np.sum(exp_s, axis=1, keepdims=True))
-                    row_idx = np.arange(f_targets.shape[0])
-                    tgt_probs = probs[row_idx, f_targets]
-                    tgt_nll = -log_probs[row_idx, f_targets]
-                    ent = -np.sum(probs * log_probs, axis=1)
+                else:
+                    xb = np.zeros((bsz, max_len), dtype=np.int64)
+                    yb = np.full((bsz, max_len), -1, dtype=np.int64)
+                    for row, (px, py) in enumerate(batch):
+                        t_l = len(px)
+                        xb[row, :t_l] = px
+                        yb[row, :t_l] = py
+                    logits = model.forward(xb).data
+                    valid_mask = yb.reshape(-1) >= 0
+                    f_logits = logits.reshape(-1, logits.shape[-1]).astype(np.float64)[valid_mask]
+                    f_targets = yb.reshape(-1)[valid_mask]
 
-                    total_prob += float(np.sum(tgt_probs))
-                    total_entropy += float(np.sum(ent))
+                n_tok = int(f_targets.shape[0])
+                vocab_size = f_logits.shape[1]
+                shifted = f_logits - np.max(f_logits, axis=1, keepdims=True)
+                exp_s = np.exp(shifted)
+                sum_exp = np.sum(exp_s, axis=1, keepdims=True)
+                probs = exp_s / sum_exp
+                log_probs = shifted - np.log(sum_exp)
 
-                    if train_token_vocab is not None:
-                        for tid_idx, tid in enumerate(f_targets.tolist()):
-                            if tid not in train_token_vocab:
-                                oots_count += 1
-                                oots_nll += float(tgt_nll[tid_idx])
+                row_idx = np.arange(n_tok)
+                tgt_probs = probs[row_idx, f_targets]
+                tgt_nll = -log_probs[row_idx, f_targets]
+                total_nll += float(np.sum(tgt_nll))
+                total_tokens += n_tok
+                total_top1 += int(np.sum(np.argmax(f_logits, axis=1) == f_targets))
+                k_eff = min(5, vocab_size)
+                if k_eff == vocab_size:
+                    total_top5 += n_tok
+                else:
+                    top_k_idx = np.argpartition(f_logits, -k_eff, axis=1)[:, -k_eff:]
+                    total_top5 += int(np.sum(np.any(top_k_idx == f_targets[:, None], axis=1)))
+
+                total_prob += float(np.sum(tgt_probs))
+                total_entropy += float(-np.sum(probs * log_probs))
+
+                if train_token_vocab is not None:
+                    for tid_idx, tid in enumerate(f_targets.tolist()):
+                        if tid not in train_token_vocab:
+                            oots_count += 1
+                            oots_nll += float(tgt_nll[tid_idx])
     finally:
         if prev_training is True and hasattr(model, "train"):
             model.train()
