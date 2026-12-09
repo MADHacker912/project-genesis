@@ -27,7 +27,7 @@ Follow this six-step workflow for every change:
 3. **Review code & reproducibility**: Verify deterministic seeding, config logging, type hints, and adherence to [`docs/ARCHITECTURE_DECISIONS.md`](docs/ARCHITECTURE_DECISIONS.md).
 4. **Update documentation**: Update relevant docs, datasheets, or Architecture Decision Records (ADRs) when designs or interfaces change.
 5. **Commit meaningful changes**: Use clear, descriptive commit messages (e.g., `feat(tokenizer): implement byte-level BPE trainer and round-trip tests`).
-6. **Push reviewed updates**: Only push verified changes after confirming remote repository authorization and ensuring `git status` shows no ignored secrets, datasets, or binary weights.
+6. **Push and verify GitHub sync**: Push every verified task/milestone cleanly to `origin/main` (never force-push), confirm remote GitHub HEAD matches your local commit SHA, and verify the working tree is clean with zero ignored secrets, datasets, or binary weights staged.
 
 ---
 

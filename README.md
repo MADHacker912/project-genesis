@@ -82,6 +82,9 @@ project-genesis/
 | [`docs/GENERALIZATION_EXPERIMENTS.md`](docs/GENERALIZATION_EXPERIMENTS.md) | 18 controlled ablations + 4 scarce-data stress runs analyzing memorization vs generalization |
 | [`docs/GENERATION_ENGINE.md`](docs/GENERATION_ENGINE.md) | Pure-NumPy autoregressive decoding, greedy/temperature/top-k sampling, and `genesis generate` |
 | [`docs/CHAT_DASHBOARD.md`](docs/CHAT_DASHBOARD.md) | Launch guide and architecture for the experimental local `GENESIS CHAT LAB` interface |
+| [`docs/NEURAL_THINKING_CORE.md`](docs/NEURAL_THINKING_CORE.md) | Neural Thinking Core v1 spec: input firewall, sub-symbolic role, reasoning interface, and uncertainty |
+| [`docs/COGNITIVE_ARCHITECTURE.md`](docs/COGNITIVE_ARCHITECTURE.md) | Cognitive Architecture v1: 7-component loop, SQLite knowledge schema, policy controller, and offline sandbox |
+| [`docs/ABILITY_DEVELOPMENT_ROADMAP.md`](docs/ABILITY_DEVELOPMENT_ROADMAP.md) | Sequenced milestones bridging current `125K` checkpoint to retrieval, verified abilities, and scaled reasoning |
 
 ---
 
@@ -113,4 +116,7 @@ project-genesis/
 
 ## Next Implementation Milestone
 
-**Phase 5 — Persistent Memory & Hybrid Retrieval System** (pending explicit authorization; see [`docs/PHASE_ROADMAP.md`](docs/PHASE_ROADMAP.md)) — or optional KV-cache / Top-P enhancements for scaled Phase 4 checkpoints when authorized.
+**Neural Thinking Core v1 Architecture & Research Foundation — Complete (Design Docs Published; Awaiting Implementation Approval)**
+
+- Specification docs: [`docs/NEURAL_THINKING_CORE.md`](docs/NEURAL_THINKING_CORE.md), [`docs/COGNITIVE_ARCHITECTURE.md`](docs/COGNITIVE_ARCHITECTURE.md), and [`docs/ABILITY_DEVELOPMENT_ROADMAP.md`](docs/ABILITY_DEVELOPMENT_ROADMAP.md).
+- **Recommended Next Task (Phase 5 Milestone M1, pending explicit approval):** External SQLite + sparse BM25 knowledge store, `allowed_special="none"` input sanitizer, and OOTS uncertainty estimator (leaving existing model weights untouched).
