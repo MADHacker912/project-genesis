@@ -209,9 +209,9 @@ project-genesis/
 | [`docs/GENERALIZATION_EXPERIMENTS.md`](docs/GENERALIZATION_EXPERIMENTS.md) | 18 controlled ablations + 4 scarce-data stress runs analyzing memorization vs generalization |
 | [`docs/GENERATION_ENGINE.md`](docs/GENERATION_ENGINE.md) | Pure-NumPy autoregressive decoding, greedy/temperature/top-k sampling, and `genesis generate` |
 | [`docs/CHAT_DASHBOARD.md`](docs/CHAT_DASHBOARD.md) | Launch guide and architecture for the experimental local `GENESIS CHAT LAB` interface |
-| [`docs/NEURAL_THINKING_CORE.md`](docs/NEURAL_THINKING_CORE.md) | Neural Thinking Core v1 spec: input firewall, sub-symbolic role, reasoning interface, and uncertainty |
-| [`docs/COGNITIVE_ARCHITECTURE.md`](docs/COGNITIVE_ARCHITECTURE.md) | Cognitive Architecture v1: 7-component loop, SQLite knowledge schema, policy controller, and offline sandbox |
-| [`docs/ABILITY_DEVELOPMENT_ROADMAP.md`](docs/ABILITY_DEVELOPMENT_ROADMAP.md) | Sequenced milestones bridging current `125K` checkpoint to retrieval, verified abilities, and scaled reasoning |
+| [`docs/NEURAL_THINKING_CORE.md`](docs/NEURAL_THINKING_CORE.md) | Neural Thinking Core v1: audit of current code, input firewall, neural-first role, reasoning & uncertainty |
+| [`docs/COGNITIVE_ARCHITECTURE.md`](docs/COGNITIVE_ARCHITECTURE.md) | Cognitive Architecture v1: 8-component (`A–H`) loop, memory & SQLite knowledge schemas, and offline sandbox |
+| [`docs/ABILITY_DEVELOPMENT_ROADMAP.md`](docs/ABILITY_DEVELOPMENT_ROADMAP.md) | Roadmap across all 9 progressive capabilities (`M1–M5`) with metrics, tests, and T420/GPU bounds |
 
 ---
 
@@ -241,9 +241,11 @@ project-genesis/
 
 ---
 
-## Next Implementation Milestone
+## Next Architectural Direction (Neural Thinking Core v1)
 
-**Neural Thinking Core v1 Architecture & Research Foundation — Complete (Design Docs Published; Awaiting Implementation Approval)**
+**Neural Thinking Core v1 Architecture & Roadmap — Complete (Design Docs Published; Implementation Pending Explicit Approval)**
 
-- Specification docs: [`docs/NEURAL_THINKING_CORE.md`](docs/NEURAL_THINKING_CORE.md), [`docs/COGNITIVE_ARCHITECTURE.md`](docs/COGNITIVE_ARCHITECTURE.md), and [`docs/ABILITY_DEVELOPMENT_ROADMAP.md`](docs/ABILITY_DEVELOPMENT_ROADMAP.md).
-- **Recommended Next Task (Phase 5 Milestone M1, pending explicit approval):** External SQLite + sparse BM25 knowledge store, `allowed_special="none"` input sanitizer, and OOTS uncertainty estimator (leaving existing model weights untouched).
+- **Neural-First 8-Component Pipeline (`A–H`):** Input Processing (`allowed_special="none"`, OOTS detection) → Neural Thinking Core (`DecoderOnlyTransformer`) → Knowledge Representation (SQLite concepts/claims/evidence) → Reasoning Ledger (neural proposals vs deterministic verification) → Short-Term/Long-Term Memory System → Epistemic Uncertainty Detection → Decision System (`Respond` / `Think further` / `Retrieve` / `Ask clarification` / `Use tool` / `Abstain`) → Permission-Gated Ability Controller.
+- **Controlled Offline Sandbox:** Future local abilities (calculator, allowlisted file reading, SQLite retrieval, `RLIMIT`-isolated Python execution, gated memory ops) operate `100%` offline with zero internet access and zero autonomous modification of repository code or `.npz` model weights.
+- **Specification Docs:** [`docs/NEURAL_THINKING_CORE.md`](docs/NEURAL_THINKING_CORE.md), [`docs/COGNITIVE_ARCHITECTURE.md`](docs/COGNITIVE_ARCHITECTURE.md), and [`docs/ABILITY_DEVELOPMENT_ROADMAP.md`](docs/ABILITY_DEVELOPMENT_ROADMAP.md).
+- **Recommended Next Implementation Task (Phase 5 Milestone M1, awaiting approval):** `allowed_special="none"` input sanitizer, SQLite `ConceptNode`/`FactClaim`/`RelationEdge`/`EvidenceRecord` + sparse BM25 store, and OOTS / temperature-calibrated uncertainty estimator (preserving all Phase 1–4 weights and Chat Lab behavior untouched).

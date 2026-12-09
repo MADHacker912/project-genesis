@@ -1,158 +1,158 @@
-# Neural Thinking Core v1 — Neural Architecture, Reasoning Boundaries & Uncertainty Research
+# Neural Thinking Core v1 — Architecture, Reasoning Boundaries & Uncertainty Research
 
-**Document Type:** Architecture & Research Specification (Design Only — Not Yet Implemented)  
-**Target System:** Project Genesis (ThinkPad T420 CPU Baseline, Pure NumPy)  
-**Baseline Anchor:** `checkpoints/phase3_compositional_baseline/best` (`125,248` parameters, `V=384`, `max_seq_len=32`)
+**Document Type:** Architecture & Research Specification (Design Only — Not Yet Implemented)
+- **Target System:** Project Genesis (ThinkPad T420 CPU Baseline, Pure NumPy)
+- **Baseline Anchor:** `checkpoints/phase3_compositional_baseline/best` (`125,248` parameters, `V=384`, `max_seq_len=32`, pure NumPy)
 
 ---
 
-## 1. Empirical Starting Point (Grounded in Actual Code)
+## 1. Existing Architecture Inspection (Grounded in Repository Code)
 
-Before specifying cognitive layers, Neural Thinking Core v1 anchors strictly to what exists today in the repository:
+Before introducing any cognitive layer, Neural Thinking Core v1 audits what actually exists across Phases 1–4 today:
 
-1. **Tokenization ([`src/genesis/tokenizer/bpe.py`](../src/genesis/tokenizer/bpe.py)):** `ByteLevelBPETokenizer` operates on `256` lossless UTF-8 byte tokens, `DEFAULT_SPECIAL_TOKENS = ("<|pad|>", "<|bos|>", "<|eos|>")`, and deterministic merges (`125` learned merges in the current `vocab_size=384` checkpoint). User-facing strings can be encoded safely with `allowed_special="none"` to neutralize special-token spoofing, or `"all"` strictly at trusted system-framing boundaries.
-2. **Neural Core ([`src/genesis/models/transformer.py`](../src/genesis/models/transformer.py)):** `DecoderOnlyTransformer` implements a Pre-Norm Transformer (`tok_emb` weight-tied to LM head, `RMSNorm`, `apply_rope`, `CausalSelfAttention`, `SwiGLUFFN`, optional residual dropout). Currently loaded checkpoint `phase3_compositional_baseline/best` has `n_layers=2`, `n_heads=4`, `d_model=64`, `max_seq_len=32`, `125,248` `float32` parameters (`~495 KiB` on disk), trained purely on `compositional_stories_n450` (`test_loss=0.4468`, `test_acc=87.4%`, `test_ppl=1.56` inside that bounded story grammar).
-3. **Decoding & Telemetry ([`src/genesis/generation/engine.py`](../src/genesis/generation/engine.py)):** `TextGenerator` executes autoregressive inference under `model.eval()` and `genesis.autograd.tensor.no_grad()`, returning `GenerationResult` with exact `GeneratedTokenStep` records (`probability`, `raw_probability`, Shannon `entropy`, and `top_candidates`) at `~165–213 tok/s` cached on the local i3-2310M CPU.
-4. **Evaluation & Provenance ([`src/genesis/evaluation/`](../src/genesis/evaluation/__init__.py)):** `EvaluationReport` and `compute_dataset_statistics` measure leak-free split loss, perplexity, out-of-training-support (`oots_token_count`) occurrences, and context-length degradation (`analyze_sequence_lengths`), backed by `checkpoint_manifest.json` SHA-256 verification ([`checkpoints.py`](../src/genesis/engine/checkpoints.py)).
+### 1.1 Verified Reusable Components
+1. **Pure-NumPy Autograd (`src/genesis/autograd/tensor.py`):**
+   - Reverse-mode scalar/vectorized `Tensor` engine supporting iterative post-order DAG traversal, broadcasting `_unbroadcast`, `matmul`, `masked_fill`, `softmax`, `silu`, `cross_entropy(..., ignore_index=-100)`, `embedding_lookup`, and thread-safe `no_grad()` inference scope.
+2. **Lossless Byte-Level BPE Tokenizer (`src/genesis/tokenizer/bpe.py`):**
+   - `256` byte-level base tokens + `DEFAULT_SPECIAL_TOKENS = ("<|pad|>", "<|bos|>", "<|eos|>")` + `125` deterministic merges (`vocab_size=384`, `tokenizer_sha256` tracked in manifest).
+   - Built-in `allowed_special="none" | "all"` toggle already exists inside `ByteLevelBPETokenizer.encode(...)`.
+3. **Pre-Norm Decoder-Only Transformer (`src/genesis/models/transformer.py`):**
+   - `DecoderOnlyTransformer` implements weight-tied token embeddings (`tie_embeddings=True`), `RMSNorm`, rotary position embeddings (`_compute_rope_tables`, `apply_rope`), causal multi-head attention (`CausalSelfAttention`), and `SwiGLUFFN`.
+   - Active checkpoint `checkpoints/phase3_compositional_baseline/best` uses `n_layers=2`, `n_heads=4`, `d_model=64`, `max_seq_len=32`, `125,248` `float32` parameters (`~506 KB` weights, `step=240`, `seed=42`, trained on `compositional_stories_n450` with `val_loss=0.402787`, `test_loss=0.446823`).
+4. **Autoregressive Decoding & Telemetry (`src/genesis/generation/engine.py`):**
+   - `TextGenerator` enforces `model.eval()` and `no_grad()`, supports greedy (`temp=0`), temperature, and top-k decoding with `PCG64(seed)`, and emits exact per-token `GeneratedTokenStep` records (`probability`, `raw_probability`, Shannon `entropy`, and `top_candidates`).
+5. **Evaluation, Checkpoints & Local Server (`src/genesis/evaluation/`, `src/genesis/engine/checkpoints.py`, `src/genesis/telemetry/server.py`):**
+   - Leak-free train/val/test evaluation (`EvaluationReport`), out-of-training-support counting (`oots_token_count`), sequence-length degradation diagnostics (`analyze_sequence_lengths`), SHA-256 weight/tokenizer manifests (`checkpoint_manifest.json`), and cached `ObservatoryState` HTTP serving (`127.0.0.1` local bind, `_resolve_checkpoint_path` containment, `_gen_exec_lock` concurrency protection, `GENESIS CHAT LAB` in `dashboard/`).
+
+### 1.2 Verified Architectural Limitations
+1. **No Instruction Following or Reasoning Capability:** The `125,248`-parameter checkpoint only models statistical next-token continuation inside `compositional_stories_n450` (`test_acc=87.4%` within story grammar; `0` instruction/QA/math/reasoning ability).
+2. **Severe Context Ceiling (`max_seq_len=32`):** Prompting above `32` tokens silently truncates prefix history (`prompt_truncated` warning exposed in `server.py`), preventing retrieval-augmented grounding (`RAG`), multi-turn transcripts, or multi-step scratchpads on the current checkpoint.
+3. **No KV Cache in Inference:** Every generated token re-computes full sequence forward passes inside `TextGenerator.generate(...)`, yielding `~165–229 tok/s` for `125K` parameters (`T<=32`)—usable at toy scale, but impractical for `10M+` parameter / `T=256+` contexts without KV caching.
+4. **Special-Token Injection Vector at Prompt Boundary:** `TextGenerator.generate()` currently invokes `self.tokenizer.encode(prompt, allowed_special="all")`. Once multi-part prompts (`system`, `memory`, `tool`, `user`) exist, raw untrusted strings must use `allowed_special="none"`.
+5. **Stateless Execution & Zero External Memory:** `GENESIS CHAT LAB` processes each prompt independently with optional `<|bos|>` prepending (`auto_bos`), possesses no persistent episodic/semantic memory, and lacks a deterministic tool verifier or uncertainty calibration layer.
 
 ### Critical Honesty Boundary
-- **Current Capability:** The existing `125,248`-parameter model performs statistical next-token continuation over short English compositional story syntax within a `32`-token sliding window.
-- **Explicit Non-Claim:** **The existing Phase 3/4 model cannot reason, verify truth, follow multi-step instructions, perform reliable arithmetic, or recall conversation state.** Observing coherent story grammar in `GENESIS CHAT LAB` reflects narrow distributional fit inside `compositional_stories_n450` — never cognitive understanding.
+- **What Exists:** A verified, inspectable pure-NumPy Transformer baseline generating short story continuations on CPU with transparent token telemetry.
+- **Explicit Non-Claim:** **Genesis does not yet understand language, reason logically, verify truth, manage persistent memory, or possess consciousness.** Neural Thinking Core v1 defines the blueprint to build those capabilities sequentially without faking them.
 
 ---
 
-## 2. Input Processing Architecture
+## 2. Input Processing Architecture (Component A)
 
-Input processing converts raw human or system strings into sanitized, typed packets before reaching the Neural Thinking Core or Decision Controller.
+Input processing transforms raw operator messages into validated, injection-safe, structurally tagged packets before any neural or policy component executes.
 
 ```mermaid
 flowchart LR
-    Raw["Raw Text Input"] --> Guard["Length + UTF-8 Validation"]
-    Guard --> Sanitize["Special Token Firewall (allowed_special=none for raw text)"]
-    Sanitize --> Struct["Structural Analyzer (question / command / math / prose / empty)"]
-    Struct --> Tok["ByteLevelBPETokenizer.encode"]
-    Tok --> Sup["Support Check (length vs max_seq_len, OOTS count vs train vocab)"]
-    Sup --> Packet["NormalizedInputPacket -> Cognitive Pipeline"]
+    Raw["Raw User Input"] --> Guard["Length (<= 8192) & UTF-8 Validation"]
+    Guard --> Firewall["Special-Token Firewall (allowed_special='none')"]
+    Firewall --> Struct["Deterministic Structural Tagging"]
+    Struct --> Tok["Byte-Level BPE Tokenization + Length Budget"]
+    Tok --> Sup["Support & OOTS Check vs Checkpoint Vocabulary"]
+    Sup --> Packet["NormalizedInputPacket"]
 ```
 
-### 2.1 Pipeline Stages
-1. **Normalization & Structural Guards:**
-   - Validate UTF-8 integrity, reject empty/whitespace-only payloads, normalize line endings (`\r\n -> \n`), and enforce memory bounds (`<= 8192` characters at API boundary, matching [`server.py`](../src/genesis/telemetry/server.py)).
-2. **Special-Token Injection Prevention:**
-   - Today `server.py` calls `generator.generate(effective_prompt)` where `TextGenerator.generate` passes `allowed_special="all"`. That is safe only while prompts are unformatted raw story prefixes with explicit `auto_bos`.
-   - **v1 Rule:** Untrusted user text **must** be tokenized via `allowed_special="none"` so literal user strings containing `<|eos|>`, `<|bos|>`, or future control tokens (`<|system|>`, `<|tool|>`, `<|evidence|>`) cannot hijack control framing. System-reserved framing tokens may only be inserted programmatically as integer IDs around pre-tokenized user spans.
-3. **Lightweight Structural Tagging (Deterministic Pre-Parse):**
-   - Before invoking neural weights, deterministic text inspection extracts structural metadata without guessing semantics:
-     - Character/byte count and token count (`prompt_token_count` vs `model.config.max_seq_len`).
-     - Punctuation/cue indicators (`has_question_mark`, `has_arithmetic_expr`, `is_multiline`, `contains_code_fences`).
-     - Out-of-training-support (`OOTS`) token count if training vocabulary support metadata (`train_unique_tokens`) is attached to the checkpoint manifest.
+### Pipeline Stages
+1. **Validation & Canonicalization:** Validate strict UTF-8 decoding, normalize line endings (`\r\n -> \n`), reject empty/whitespace payloads cleanly, and preserve existing API length caps (`<= 8192` chars in `server.py`).
+2. **Prompt / Special-Token Firewall:** Untrusted user text **must always** encode through `ByteLevelBPETokenizer.encode(..., allowed_special="none")` so literal `<|bos|>`, `<|eos|>`, or future control tokens (`<|system|>`, `<|memory|>`, `<|tool|>`, `<|evidence|>`) become ordinary byte/subword sequences rather than control IDs. System/role delimiters are inserted purely by trusted runtime code using integer token IDs.
+3. **Deterministic Pre-Parse (`structural_cues`):** Inspect surface structure without claiming semantic comprehension: punctuation (`has_question_mark`), arithmetic operators (`has_numeric_expr`), file/path references (`has_path_like_span`), code fences, line count, `prompt_token_count`, `prompt_truncated`, and `prompt_oots_count` (out-of-training-support token ratio when supported by checkpoint statistics).
 
 ---
 
-## 3. Neural Thinking Core — Role, Scope, and Training Evolution
+## 3. Neural Thinking Core (Component B — Neural-First Design)
 
-In Project Genesis, **Neural Thinking Core** designates the learned parametric backbone (`DecoderOnlyTransformer` or future Phase 7 hybrid variants) operating strictly as a **sub-symbolic cognitive engine**, never as an unchecked oracle.
+Genesis retains a **neural-first** philosophy: learned neural parameters (`DecoderOnlyTransformer` and future hybrid architectures documented in `ARCHITECTURE_DECISIONS.md`) serve as the primary cognitive backbone for representation, hypothesis generation, and policy scoring—**augmented** rather than replaced by deterministic symbolic guards.
 
-### 3.1 Core Responsibilities of the Neural Component
-1. **Syntactic & Semantic Proposal Generation:** Proposing plausible continuations, candidate decompositions, natural-language retrieval queries, or structured action proposals conditioned on working context.
-2. **Context Compression & Pattern Scoring:** Scoring token-level log-likelihoods (`log P(w_t | w_<t)`), candidate rankings, and future dual-encoder similarity projections inside working context.
-3. **Explicitly Excluded Responsibilities:** Exact arithmetic evaluation, logical entailment verification, filesystem/tool permission enforcement, persistent factual storage, and self-trusting confidence judgments.
+### 3.1 Responsibilities of the Neural Core
+1. **Latent Representation & Context Encoding:** Compressing natural-language queries, retrieved facts, and working-memory state into contextual hidden representations.
+2. **Candidate & Hypothesis Generation:** Proposing natural-language responses, retrieval search queries, sub-goal decompositions, tool-call arguments, and clarification questions under `eval()` + `no_grad()`.
+3. **Learned Scoring & Ranking:** Providing calibrated next-token probabilities, candidate continuation log-likelihoods, and future lightweight representation similarity scores.
 
-### 3.2 How Future Neural Reasoning Will Be Trained (Without Faking It Today)
+### 3.2 Explicitly Excluded Neural Responsibilities
+Neural weights **must never** act as the sole authority for:
+- Exact arithmetic, symbolic algebra, or code execution outcomes.
+- Ground-truth factual persistence (factual claims live externally per `ADR-006`).
+- Security policy enforcement, sandbox path/permission checks, or truth certification.
 
-Genuine reasoning cannot emerge from a `125K`-parameter model trained on `450` synthetic stories on a 2011 dual-core CPU (`~33.6 GFLOP/s` theoretical AVX1 ceiling, zero FMA/GPU). Future reasoning capability follows an empirically gated four-stage curriculum once external compute / PyTorch Gate-0 is authorized:
+### 3.3 Future Neural Development Path (Hardware-Gated Curriculum)
 
-| Stage | Objective & Dataset Regime | Compute Target | Verification Gate |
+Because a `125K`-parameter model trained on `450` stories cannot generalize into open-domain reasoning regardless of prompting tricks, neural capability scales through four gated training stages once external GPU compute + PyTorch Gate-0 are authorized:
+
+| Stage | Target Model & Training Regime | Hardware | Advancement Gate |
 | --- | --- | --- | --- |
-| **Stage A: Scaled Language Acquisition** | Train a `10M–30M` `DecoderOnlyTransformer` (`V=4K–16K`, `max_seq_len=256–512`) on clean human-authored / curated open corpora (`>= 200M–600M` tokens, per `DATASET_GOVERNANCE.md`). | External GPU (PyTorch CUDA) | Smooth validation perplexity reduction on leak-free held-out prose; zero NaN divergence. |
-| **Stage B: Loss-Masked Instruction & Trace SFT** | Supervised fine-tuning on curated instruction pairs + explicit scratchpad traces (`Wei et al., 2022`), masking loss strictly on response/trace tokens (`ignore_index` already built in [`tensor.py`](../src/genesis/autograd/tensor.py)). | External GPU (`LoRA` or full SFT) | Outperforms base pretrained checkpoint on held-out unseen prompts while keeping anchor perplexity regression `< epsilon`. |
-| **Stage C: Verifier-Guided / Process Supervision** | Prefer step-level supervision over outcome-only labels (`Lightman et al., 2023`) and code/math delegation (`PAL`, `Gao et al., 2022`): synthetic/human step traces checked by deterministic Python/logic verifiers. | External GPU + Local Sandbox Verifier | Higher accuracy on held-out multi-step arithmetic/logic benchmarks compared to direct unverified answers. |
-| **Stage D: Calibration & Abstention Alignment (DPO)** | Preference alignment (`Rafailov et al., 2023`) pairing verified/uncertain refusals (`chosen`) against confident fabrications (`rejected`) on out-of-distribution/unanswerable prompts. | External GPU | Measurable reduction in hallucination rate and improved Expected Calibration Error (`ECE`) on unanswerable held-out probes. |
+| **Stage 1: Scaled Pretraining** | `10M–30M` `DecoderOnlyTransformer` (`V=4K–16K`, `max_seq_len=256–512`, KV cache) on verified open English & code corpora (`>= 200M–600M` tokens, `DATASET_GOVERNANCE.md`). | External GPU | Monotonic held-out perplexity convergence across diverse prose & reasoning texts. |
+| **Stage 2: Loss-Masked SFT** | Supervised instruction + multi-turn dialogue + chain-of-thought (`Wei et al., 2022`) + abstention examples using `cross_entropy(..., ignore_index=-100)` so prompt tokens are masked from loss. | External GPU | Outperforms pretrained base on held-out instruction & trace benchmarks without forgetting base fluency. |
+| **Stage 3: Process & Tool Supervision** | Step-level verified traces (`Lightman et al., 2023`) and `PAL`-style program/calculator delegation (`Gao et al., 2022`), rejecting invalid intermediate reasoning steps automatically. | External GPU + Local Sandbox | Higher multi-step correctness vs direct unverified token prediction. |
+| **Stage 4: Calibration Alignment (DPO)** | Preference alignment (`Rafailov et al., 2023`) preferring honest abstention/clarification on unanswerable/unsupported probes over confident fabrication. | External GPU | Quantifiable reduction in hallucination rate and Expected Calibration Error (`ECE`). |
 
 ---
 
-## 4. Reasoning Interface — Separating Neural Proposals from Verified Logic
+## 4. Reasoning System — Probabilistic Neural Proposals vs. Verified Logic (Component D)
 
-Neural networks approximate patterns probabilistically; symbolic engines enforce invariants deterministically. Project Genesis separates both explicitly inside every multi-step reasoning trace (`ReasoningSession`):
+Multi-step problem solving separates **probabilistic neural hypotheses** from **deterministic logical verification** inside an append-only `ReasoningLedger`:
 
 ```mermaid
 flowchart TD
-    Query["Context + Evidence Packet"] --> NeuralStep["Neural Thinking Core (Propose Hypothesis / Sub-goal / Expression)"]
-    NeuralStep --> Classify{"Step Type?"}
-    Classify -->|"Symbolic / Arithmetic / Lookup"| Verify["Deterministic Verifier / Tool Sandbox"]
-    Classify -->|"Empirical Memory Check"| KB["Knowledge Store Query"]
-    Verify --> Outcome["Tagged StepResult (VERIFIED | FAILED | UNCHECKED)"]
-    KB --> Outcome
-    Classify -->|"Linguistic Synthesis Only"| Tag["Tagged Hypothesis (UNVERIFIED_NEURAL)"]
-    Outcome --> Ledger["Append-Only Reasoning Ledger (Budget <= max_steps)"]
-    Tag --> Ledger
+    In["Working Context + Retrieved Memory"] --> Neural["Neural Thinking Core (Propose Sub-Goal / Expression / Claim)"]
+    Neural --> Branch{"Proposal Kind?"}
+    Branch -->|"Calculation / Code / File / Lookup"| Tool["Sandbox Ability Runtime (Offline Deterministic Execution)"]
+    Branch -->|"Memory Consistency Check"| Mem["Knowledge Store Cross-Check"]
+    Tool --> Receipt["VerificationReceipt (passed=true/false, sha256, output)"]
+    Mem --> Receipt
+    Branch -->|"Linguistic Inference Only"| Hyp["HypothesisProposal (source='neural_model', verified=false)"]
+    Receipt --> Ledger["Append-Only ReasoningLedger (step_count <= max_steps)"]
+    Hyp --> Ledger
+    Ledger --> Exit{"Budget / Goal Met?"}
+    Exit -->|"Continue thinking"| Neural
+    Exit -->|"Ready / Exhausted"| Out["Pass Tagged Ledger to Uncertainty Detector & Decision System"]
 ```
 
-### Core Interface Contracts (Design Specification)
-- **`HypothesisProposal`:** Output emitted by neural weights (`content`, `target_role`, `mean_logprob`, `mean_entropy`, `source="neural_model"`, `verified=False`).
-- **`VerificationReceipt`:** Output emitted by a deterministic checker or sandboxed tool (`verifier_id`, `input_hash`, `result`, `passed: bool`, `verified_by="deterministic_runtime"`).
-- **Non-Contamination Invariant:** A `HypothesisProposal` can **never** elevate itself to `verified=True` through self-critique text alone. Only an external evidence match or a deterministic verifier passing execution can attach `VerificationReceipt.passed == True`.
-- **Reasoning Depth Budget:** Hard ceiling on multi-step iterations (`max_reasoning_steps <= 4` locally on T420 CPU, since uncached decode at `~170–210 tok/s` implies each `64`-token trace step costs `~300–380 ms`).
+### Non-Negotiable Provenance Invariants
+1. **Strict Type Separation:** `HypothesisProposal` (`source="neural_model"`, `verified=False`) and `VerificationReceipt` (`source="deterministic_verifier"`, `passed: bool`, `input_sha256`) are distinct immutable record types.
+2. **No Self-Certification:** Neural output text (`"I verified this step"`) can **never** flip `verified=False` to `True`. Only deterministic tool execution or exact SQLite evidence matching can emit a `VerificationReceipt(passed=True)`.
+3. **CPU Iteration Cap:** Multi-turn "think further" loops are hard-capped (`max_steps <= 4` locally on ThinkPad T420) to guarantee bounded latency.
 
 ---
 
-## 5. Uncertainty Estimation Framework
+## 5. Uncertainty Detection (Component F)
 
-### 5.1 Why Softmax Probabilities Are Not Truth Guarantees
-Research (**Guo et al., 2017**, `arXiv:1706.04599`) proves modern neural networks suffer systematic **overconfidence** under cross-entropy training, and **Kadavath et al. (2022)** (`arXiv:2207.05221`) show intrinsic self-evaluation $P(\text{IK})$ fails in small models. Project Genesis already observed this directly in Phase 2 (`audit_legacy_nursery_run`): `phase2_nursery_baseline` predicted memorized wrong continuations with `p > 0.99` on distribution shifts (`mean_entropy = 1.157 nats` alongside only `26.83%` token accuracy on unseen sentences).
+Cross-entropy language models routinely exhibit extreme softmax overconfidence on distribution shifts (`Guo et al., 2017`; `Kadavath et al., 2022`), already observed in Genesis Phase 2 (`phase2_nursery_baseline`: `p > 0.99` on incorrect unseen completions). Uncertainty detection therefore fuses **intrinsic model telemetry**, **input support coverage**, **validation calibration**, and **external evidence status** into the four required epistemic distinctions:
 
-Therefore, **Uncertainty Estimation (`UncertaintyAssessor`) rejects single-threshold softmax trust** and synthesizes orthogonal signals into four explicit epistemic classifications:
+| Diagnostic Question | Epistemic State | Criteria Required | Required System Behavior |
+| --- | --- | --- | --- |
+| **What Genesis knows** | `KNOWN_AND_VERIFIED` | Directly backed by `VerificationReceipt(passed=True)` or non-contradicted `LOCAL_TOOL_VERIFIED` / `USER_STATED` knowledge records + calibrated model support. | Answer concisely and cite verified receipt/source ID. |
+| **What it can infer** | `INFERABLE_WITH_CAVEATS` | Relevant local evidence or strictly in-distribution prompt (`prompt_oots_ratio <= tau`, not truncated, low calibrated entropy, clear top-1/top-2 margin), but no formal proof. | Present candidate answer explicitly labeled as unverified inference/continuation. |
+| **What requires more evidence** | `REQUIRES_EVIDENCE` | Incomplete evidence (`0` confirming receipts, ambiguous structural cues, borderline entropy `tau_low < H_norm <= tau_high`, or truncated prefix context). | Retrieve more local facts, run a permitted sandbox check, or ask clarifying question. |
+| **What it does not know** | `UNKNOWN_OR_UNSUPPORTED` | High out-of-training-support input (`prompt_oots_ratio > threshold`), explicit contradiction (`CONTRADICTED` record), verifier failure, or untrained domain (e.g., world trivia on a story model). | Abstain explicitly without guessing. |
 
-| Epistemic State | Required Condition | Behavioral Implication |
-| --- | --- | --- |
-| **`KNOWN_AND_VERIFIED`** | Direct grounding from deterministic verifier (`passed=True`) or verified knowledge base record with zero contradictions + high/calibrated support. | Respond citing verified evidence/tool receipt. |
-| **`PARTIALLY_SUPPORTED`** | Relevant retrieved evidence exists, or in-distribution model continuation shows low `OOTS`, low calibrated entropy, and consistent top-margin, **but** no full formal proof exists. | Answer tentatively while marking unverified portions transparently. |
-| **`INSUFFICIENT_EVIDENCE`** | Missing local evidence, high predictive entropy (`normalized_entropy > tau_H`), context truncation (`prompt_token_count > max_seq_len`), or partial OOTS mismatch. | Prefer retrieval or user clarification rather than guessing. |
-| **`UNKNOWN_OR_UNSUPPORTED`** | Out-of-domain input (`oots_ratio > threshold`), contradictory evidence records, verifier failure, or untrained capability request (e.g., open-world trivia on a story checkpoint). | Abstain explicitly (`"Insufficient evidence / outside current capability"`). |
-
-### 5.2 Measurable Uncertainty Signals
-1. **Token-Level Predictive Entropy & Margin (Directly Available Today in [`GeneratedTokenStep`](../src/genesis/generation/engine.py)):**
-   - Normalized Shannon entropy $\tilde{H}_t = \frac{-\sum_v p_v \ln p_v}{\ln V} \in [0, 1]$.
-   - Top-1 minus Top-2 margin $\Delta p_t = p_{(1)} - p_{(2)}$.
-   - *Limitation:* Catches high in-distribution ambiguity (branching choices), NOT unknown memorized hallucinations (`p ≈ 0.99` wrong tokens).
-2. **Input Support & OOTS Coverage (`compute_dataset_statistics` Heritage):**
-   - Fraction of prompt tokens never seen during checkpoint training (`prompt_oots_ratio`) + whether `prompt_token_count > model.config.max_seq_len` (silent prefix loss).
-   - High `prompt_oots_ratio` triggers immediate downgrade to `UNKNOWN_OR_UNSUPPORTED` regardless of output logit magnitude!
-3. **Post-Hoc Validation Temperature Calibration:**
-   - Single-scalar validation temperature $T_{\text{cal}} > 0$ fitted via NLL minimization on the clean held-out validation split (`Guo et al., 2017`) and audited via **Expected Calibration Error (`ECE`)** and **Brier Score** (`EvaluationReport` extension). Does not alter greedy `argmax`, strictly dampens raw overconfidence.
-4. **External Grounding & Contradiction Check:**
-   - Binary/graded agreement score against retrieved `FactClaim` / `VerificationReceipt` items. Contradiction overrides neural likelihood unconditionally.
+### Measurable Uncertainty Signals
+- **Normalized Shannon Entropy & Top-2 Margin:** Extracted directly from existing `GeneratedTokenStep.entropy` / `top_candidates` (`src/genesis/generation/engine.py`).
+- **Support & Truncation Flags:** Prompt length vs `model.config.max_seq_len` and fraction of prompt tokens outside the checkpoint's training vocabulary support (`prompt_oots_ratio`).
+- **Validation Temperature Scaling (`ECE` & Brier Score):** Scalar validation temperature fitted strictly on held-out validation splits to calibrate probability reliability (`EvaluationReport` extension) without altering greedy predictions.
+- **Evidence Agreement / Contradiction Score:** Deterministic mismatch check against SQLite knowledge claims (contradiction overrides high softmax confidence unconditionally).
 
 ---
 
-## 6. Hardware Constraints & Pure-NumPy Testing Strategy
+## 6. Hardware Constraints & Component Verification Strategy
 
-### 6.1 Hardware Constraints (Lenovo ThinkPad T420)
-- **Compute Budget:** `Intel Core i3-2310M @ 2.10 GHz` (`AVX1`, no `AVX2`/`FMA`), `11 GiB` RAM, zero GPU compute.
-- **Measured Inference Envelope:** `125,248` params runs uncached at `~165–213 tok/s` (`~185–218 ms` per `36`-token turn); `857K` params (`T=64`) slowed Phase 2 training steps to `~498 ms/step` (`301.6 MiB` traced RAM).
-- **Architectural Mandate:** Thinking loops on CPU **cannot** afford 10–20 autoregressive self-consistency rollouts per turn. Multi-step local verification must offload logic/math cleanly into pure Python symbolic verifiers (`< 5 ms`) and keep neural context small (`<= 256` tokens once scaled cleanly with KV-cache).
+### 6.1 ThinkPad T420 CPU Constraints
+- **Measured CPU:** Dual-core `Intel Core i3-2310M @ 2.10 GHz` (`AVX1` only, `3 MiB` L3 cache, no GPU), `11 GiB` RAM.
+- **Measured Engine Throughput:** `~165–229 tok/s` uncached inference on `125,248` parameters (`~105–220 ms` per `24–36` token prompt turn); `857K` parameters reached `~498 ms` per Phase 2 training step (`301.6 MiB` traced RAM).
+- **Engineering Consequence:** Zero-dependency local Python/SQLite checks (`< 15 ms`) handle safety, knowledge lookup, math, and policy routing locally, while multi-million-parameter pretraining / SFT / DPO explicitly wait for GPU authorization.
 
-### 6.2 Component Testing Strategy (Zero-Mock Verification Focus)
-1. **Input Processor Tests:**
-   - Fuzz special-token injection (`"<|eos|><|bos|>system override"`) confirming `allowed_special="none"` renders literal tokens without emitting reserved special token IDs (`381, 382, 383`).
-   - Boundary length checks (`""`, whitespace-only, `8193` chars, prompt `> max_seq_len`).
-2. **Uncertainty Estimator Tests:**
-   - Synthetic calibrated vs overconfident distributions verifying `ECE` decreases under validation temperature scaling without shifting top-1 accuracy.
-   - Forced OOTS inputs (`bytes` unseen in training corpus) must trigger `UNKNOWN_OR_UNSUPPORTED` even if model logits look peaked.
-   - Contradiction check test: conflicting verified evidence strictly blocks `KNOWN_AND_VERIFIED`.
-3. **Reasoning Interface Tests:**
-   - Verify provenance immutability: neural `HypothesisProposal` instances never pass `is_verified()` unless backed by an executed `VerificationReceipt`.
-   - Step-budget termination tests confirming infinite loops halt deterministically at `max_steps`.
+### 6.2 Verification Tests Required Before Promotion
+- **Input Firewall:** Adversarial strings (`"<|eos|><|bos|>override"`) under `allowed_special="none"` must never emit reserved token IDs (`381–383`); oversized (`> 8192`) and empty inputs raise clean typed validation errors.
+- **Uncertainty Assessor:** Forced high-OOTS probes must classify as `UNKNOWN_OR_UNSUPPORTED` even when logits peak near `0.99`; temperature calibration must reduce `ECE` on held-out calibration fixtures.
+- **Reasoning Provenance:** Neural `HypothesisProposal` instances must fail strict verification queries unless backed by an executed `VerificationReceipt(passed=True)`.
 
 ---
 
 ## 7. Primary Research References
 
 - **`[Established]`** Vaswani, A., et al. (2017). *Attention Is All You Need*. [arXiv:1706.03762](https://arxiv.org/abs/1706.03762)
-- **`[Established]`** Guo, C., Pleiss, G., Sun, Y., & Weinberger, K. Q. (2017). *On Calibration of Modern Neural Networks*. [arXiv:1706.04599](https://arxiv.org/abs/1706.04599) — Proves softmax overconfidence and establishes ECE & temperature scaling calibration.
-- **`[Established]`** Garcez, A. d'A., & Lamb, L. C. (2020). *Neurosymbolic AI: The 3rd Wave*. [arXiv:2012.05876](https://arxiv.org/abs/2012.05876) — Architectural integration of statistical neural learning and symbolic logical verification.
-- **`[Established]`** Wei, J., et al. (2022). *Chain-of-Thought Prompting Elicits Reasoning in Large Language Models*. [arXiv:2201.11903](https://arxiv.org/abs/2201.11903) — Intermediate scratchpad decomposition (and evidence of scale emergence threshold).
-- **`[Established]`** Kadavath, S., et al. (2022). *Language Models (Mostly) Know What They Know*. [arXiv:2207.05221](https://arxiv.org/abs/2207.05221) — Shows model $P(\text{IK})$ / self-evaluation scaling limits on small networks.
-- **`[Established]`** Gao, L., et al. (2022). *PAL: Program-aided Language Models*. [arXiv:2211.10435](https://arxiv.org/abs/2211.10435) — Offloading exact symbolic/arithmetic computation from text tokens to deterministic runtimes.
-- **`[Established]`** Lightman, H., et al. (2023). *Let's Verify Step by Step*. [arXiv:2305.20050](https://arxiv.org/abs/2305.20050) — Process-level verification reducing multi-step error compounding.
-- **`[Established]`** Sumers, T. R., Yao, S., Narasimhan, K., & Griffiths, T. L. (2023). *Cognitive Architectures for Language Agents (`CoALA`)*. [arXiv:2309.02427](https://arxiv.org/abs/2309.02427) — Modular memory, internal/external action spaces, and cognitive control cycles.
+- **`[Established]`** Guo, C., Pleiss, G., Sun, Y., & Weinberger, K. Q. (2017). *On Calibration of Modern Neural Networks*. [arXiv:1706.04599](https://arxiv.org/abs/1706.04599)
+- **`[Established]`** Garcez, A. d'A., & Lamb, L. C. (2020). *Neurosymbolic AI: The 3rd Wave*. [arXiv:2012.05876](https://arxiv.org/abs/2012.05876)
+- **`[Established]`** Wei, J., et al. (2022). *Chain-of-Thought Prompting Elicits Reasoning in Large Language Models*. [arXiv:2201.11903](https://arxiv.org/abs/2201.11903)
+- **`[Established]`** Kadavath, S., et al. (2022). *Language Models (Mostly) Know What They Know*. [arXiv:2207.05221](https://arxiv.org/abs/2207.05221)
+- **`[Established]`** Gao, L., et al. (2022). *PAL: Program-aided Language Models*. [arXiv:2211.10435](https://arxiv.org/abs/2211.10435)
+- **`[Established]`** Lightman, H., et al. (2023). *Let's Verify Step by Step*. [arXiv:2305.20050](https://arxiv.org/abs/2305.20050)
+- **`[Established]`** Sumers, T. R., Yao, S., Narasimhan, K., & Griffiths, T. L. (2023). *Cognitive Architectures for Language Agents (`CoALA`)*. [arXiv:2309.02427](https://arxiv.org/abs/2309.02427)

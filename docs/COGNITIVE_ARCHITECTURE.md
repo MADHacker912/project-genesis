@@ -1,87 +1,92 @@
-# Project Genesis — Cognitive Architecture v1 (Systems & Decision Design)
+# Project Genesis — Cognitive Architecture v1 (Systems, Memory & Sandbox Design)
 
-**Document Type:** Architecture Specification (Design Only — Not Yet Implemented)  
-**Scope:** End-to-End 7-Component Cognitive Pipeline Integrating Existing Phases 1–4 Infrastructure  
-**Non-Negotiable Rules:** Zero external LLM APIs, zero internet access from Genesis, frozen model weights during live turns (`ADR-006`).
+**Document Type:** Architecture Specification (Design Only — Not Yet Implemented)
+- **Scope:** Complete 8-Component (`A–H`) Neural-First Cognitive Pipeline & Offline Sandbox Runtime
+- **Non-Negotiable Rules:** Zero external LLM APIs, zero internet access, zero autonomous modification of source code or `.npz` weights (`ADR-006`).
 
 ---
 
-## 1. End-to-End System Architecture
+## 1. End-to-End 8-Component Architecture (`A–H`)
 
-Cognitive Architecture v1 wraps Genesis's pure-NumPy Transformer inside an explicit, inspectable cognitive loop modeled on `CoALA` (`arXiv:2309.02427`) and `Neurosymbolic AI` (`arXiv:2012.05876`), strictly separating **learned neural proposals** from **external factual memory**, **epistemic uncertainty**, **policy arbitration**, and **sandboxed tool execution**.
+Cognitive Architecture v1 organizes Project Genesis around an inspectable, offline loop inspired by **CoALA** (`arXiv:2309.02427`) and **Neurosymbolic AI** (`arXiv:2012.05876`). The **Neural Thinking Core (`B`)** acts as the primary learned cognitive engine while **Input (`A`)**, **Knowledge (`C`)**, **Reasoning (`D`)**, **Memory (`E`)**, **Uncertainty (`F`)**, **Decision (`G`)**, and **Ability Control (`H`)** enforce grounding, budget bounds, and host isolation.
 
 ```mermaid
 flowchart TD
-    User["User Input Text"] --> C1["1. Input Processor (Sanitize, Tokenize, Structure + OOTS Check)"]
-    C1 --> Packet["NormalizedInputPacket"]
+    U["User Input"] --> A["A. Input Processing (UTF-8, allowed_special='none', OOTS & Cues)"]
+    A --> PKT["NormalizedInputPacket"]
 
-    Packet --> C6["6. Decision Controller (Policy + Budget State Machine)"]
-    C3["3. Knowledge Representation (Local SQLite: Concepts, Facts, Relations, Evidence)"] <--> C6
-    C2["2. Neural Thinking Core (DecoderOnlyTransformer + TextGenerator under no_grad)"] <--> C6
-    C4["4. Reasoning Interface (Proposal vs Deterministic Verifier Ledger)"] <--> C6
-    C5["5. Uncertainty Estimator (Entropy, OOTS, Calibration, Evidence Match)"] <--> C6
-    C6 -->|"Explicit Permission + Allowlist"| C7["7. Sandbox Ability Interface (Offline Local Tools Only)"]
-    C7 -->|"VerificationReceipt / Tool Output"| C4
-    C6 --> Action["Final Typed Output (Continuation | Grounded Answer | Clarification | Abstention)"]
-    Action -.->|"Zero Auto-Training (Quarantine Queue Only per ADR-006/007)"| CL["Future Phase 8 CCLC Gate"]
+    PKT --> G["G. Decision System (Policy & Budget State Machine)"]
+    E["E. Memory System (Short-Term Working Buffer + Long-Term Episodic/Semantic/Procedural)"] <--> G
+    C["C. Knowledge Representation (Local SQLite: Concepts, Facts, Relations, Evidence)"] <--> E
+    B["B. Neural Thinking Core (DecoderOnlyTransformer / TextGenerator under no_grad)"] <--> G
+    D["D. Reasoning System (Proposal vs Deterministic Verifier Ledger)"] <--> G
+    F["F. Uncertainty Detection (Known / Inferable / Needs Evidence / Unknown)"] <--> G
+
+    G -->|"Permission + Policy Check"| H["H. Ability Controller & Offline Sandbox"]
+    H -->|"ToolResult + SHA-256 Receipt"| D
+
+    G --> OUT["Typed Action: Respond | Think Further | Retrieve | Clarify | Use Tool | Abstain"]
+    OUT -.->|"Quarantined Logs Only (No Auto-Training per ADR-006/007)"| CL["Future Phase 8 Continual Learning Gate"]
 ```
 
-### Alignment with Existing Codebase
-- **Unchanged Core Engine:** `C2` calls the existing [`TextGenerator`](../src/genesis/generation/engine.py) + cached [`ObservatoryState`](../src/genesis/telemetry/server.py) loaded from verified [`load_full_checkpoint`](../src/genesis/engine/checkpoints.py) directories (currently `checkpoints/phase3_compositional_baseline/best`).
-- **Observatory Transparency:** Every `DecisionController` transition, `KnowledgeQuery`, `EpistemicAssessment`, and `ToolReceipt` is designed to emit real JSON telemetry compatible with `events.jsonl` and future Observatory inspection panels (`NEURAL_VISUALIZATION_SPEC.md`)—never fabricated thoughts.
+### Alignment with Existing Phase 1–4 Code
+- **Preserved Core:** [`TextGenerator`](../src/genesis/generation/engine.py), [`DecoderOnlyTransformer`](../src/genesis/models/transformer.py), and [`ObservatoryState`](../src/genesis/telemetry/server.py) remain untouched; existing `GENESIS CHAT LAB` stays functional as `CONTINUATION_MODE` over `checkpoints/phase3_compositional_baseline/best` (`125,248` parameters).
+- **Observable Execution:** Every step in components `A–H` emits machine-readable JSON telemetry compatible with `events.jsonl` and future Observatory drawers (`NEURAL_VISUALIZATION_SPEC.md`)—never synthetic thoughts or simulated activity.
 
 ---
 
-## 2. Decision-Cycle Sequence Diagram
+## 2. Cognitive Cycle & Control Sequence
 
 ```mermaid
 sequenceDiagram
     participant U as User / Chat Lab
-    participant IP as Input Processor
-    participant UQ as Uncertainty Estimator
-    participant DC as Decision Controller
-    participant KR as Knowledge Store (SQLite)
-    participant NTC as Neural Thinking Core
-    participant SB as Sandbox Ability Runtime
+    participant A as A. Input Processor
+    participant E as E. Memory System
+    participant C as C. Knowledge Store
+    participant B as B. Neural Thinking Core
+    participant D as D. Reasoning Ledger
+    participant F as F. Uncertainty Detector
+    participant G as G. Decision System
+    participant H as H. Ability Controller / Sandbox
 
-    U->>IP: Submit raw prompt
-    IP->>IP: UTF-8 check, special-token firewall (allowed_special="none"), OOTS count
-    IP->>DC: NormalizedInputPacket
+    U->>A: Submit raw prompt
+    A->>E: NormalizedInputPacket (special-token firewalled)
+    E->>G: WorkingMemorySnapshot + session constraints
 
-    DC->>KR: Lookup matching ConceptNodes / FactClaims / Evidence
-    KR-->>DC: RetrievedFacts + Provenance (0 weights mutated)
+    loop While budget < max_steps (<= 4 on CPU)
+        G->>C: Retrieve relevant ConceptNodes / FactClaims / Evidence
+        C-->>E: Grounded hits -> attach to working memory
+        G->>B: Run neural step (no_grad, bounded max_tokens)
+        B-->>D: HypothesisProposal + per-token probs & entropy
+        D->>F: Check support, OOTS ratio, entropy, contradictions, receipts
+        F-->>G: EpistemicAssessment (KNOWN | INFERABLE | REQUIRES_EVIDENCE | UNKNOWN)
 
-    DC->>NTC: Encode / propose candidates (no_grad, bounded max_tokens)
-    NTC-->>DC: HypothesisProposal + GeneratedTokenStep probs & entropy
-
-    DC->>UQ: Assess support (OOTS, entropy, evidence agreement, verifier status)
-    UQ-->>DC: EpistemicAssessment (KNOWN | PARTIAL | INSUFFICIENT | UNKNOWN)
-
-    alt Requires approved deterministic tool and permitted
-        DC->>SB: Invoke sandboxed local ability (no network, strict RLIMIT)
-        SB-->>DC: VerificationReceipt (passed/failed + output)
-        DC->>UQ: Re-score with verified receipt
-    else Insufficient support or out-of-distribution
-        DC-->>U: Request clarification OR abstain honestly with diagnostic reason
-    else Supported or continuation mode selected
-        DC-->>U: Typed response + provenance & uncertainty telemetry
+        alt Decision = USE_APPROVED_TOOL
+            G->>H: Request sandboxed ability (calculator / file_read / kb_query / restricted_code / memory_op)
+            H-->>D: VerificationReceipt (passed/failed, sha256)
+            D->>F: Re-evaluate support with verified receipt
+        else Decision = THINK_FURTHER or RETRIEVE_INFORMATION
+            E->>E: Update ReasoningLedger & WorkingMemoryBuffer
+        else Decision = RESPOND / ASK_CLARIFICATION / ABSTAIN
+            G-->>U: Final response + honest epistemic notice & provenance
+        end
     end
 ```
 
 ---
 
-## 3. Component Specifications (Components 1–7)
+## 3. Component Specifications (`A–H`)
 
-### 3.1 Input Processor (Component 1)
-- **Responsibilities:** Clean raw input, neutralize literal special-token injection using `allowed_special="none"`, preserve explicit system framing (`<|bos|>` prepending transparently recorded), detect prompt truncation (`len(ids) > max_seq_len`), and flag prompt structural cues.
-- **Output Type (`NormalizedInputPacket`):** `raw_text`, `sanitized_text`, `token_ids`, `structural_cues`, `prompt_oots_count`, `prompt_truncated`, `created_at_unix`.
+### A. Input Processing
+- Validates UTF-8 and rejects empty or oversized payloads (`> 8192` chars, aligned with [`server.py`](../src/genesis/telemetry/server.py)).
+- Enforces `ByteLevelBPETokenizer.encode(..., allowed_special="none")` on untrusted strings so literal `<|eos|>` / `<|bos|>` sequences cannot inject control framing.
+- Computes prompt token count, truncation indicator (`> max_seq_len`), structural surface cues, and `prompt_oots_count`. See [`NEURAL_THINKING_CORE.md`](NEURAL_THINKING_CORE.md#2-input-processing-architecture).
 
-### 3.2 Neural Thinking Core (Component 2)
-- **Responsibilities:** Primary learned statistical engine (`DecoderOnlyTransformer` + `TextGenerator`). Generates candidate continuations, latent representations, and next-token probability distributions strictly inside `eval()` + `no_grad()`.
-- **Constraint:** Does **not** bypass Component 4 (`Reasoning Interface`) or Component 5 (`Uncertainty Estimator`) when factual verification, arithmetic, or tool execution is requested. See [`NEURAL_THINKING_CORE.md`](NEURAL_THINKING_CORE.md) for training stages.
+### B. Neural Thinking Core
+- Executes the learned `DecoderOnlyTransformer` (`eval()` + `no_grad()`) strictly as a statistical sequence/representation engine generating candidate continuations, retrieval queries, or structured action proposals—never overriding factual verification or sandbox security gates.
 
-### 3.3 Knowledge Representation (Component 3 — External to Neural Weights)
-Consistent with **ADR-006** and **MemGPT/RAG**, factual and episodic knowledge lives outside `.npz` neural weights in a structured local store (`memory_store/*.sqlite`, strictly `.gitignore`d):
+### C. Knowledge Representation (Structured Store Outside Model Weights)
+Per **ADR-006**, factual entities, claims, relationships, and provenance evidence are decoupled from `.npz` neural weights inside a local `.gitignore`-protected SQLite database (`memory_store/*.sqlite`):
 
 ```mermaid
 erDiagram
@@ -122,103 +127,115 @@ erDiagram
     }
 ```
 
-- **Four Provenance Statuses (`verification_status`):**
-  1. `UNVERIFIED_HYPOTHESIS` — Generated by a neural model; **never** eligible to override ground truth or enter continual-learning training.
-  2. `USER_STATED` — Explicitly supplied by the local operator in session; editable and deletable on demand.
-  3. `LOCAL_TOOL_VERIFIED` — Confirmed by a deterministic local runtime/sandbox verifier or repository artifact hash.
-  4. `CONTRADICTED` — Disproven by newer verified evidence; retained only as negative audit trace or marked superseded (`superseded_by`).
-- **Retrieval Architecture on T420 CPU:** Starts with zero-dependency local **SQLite FTS5 + pure-NumPy sparse TF-IDF / BM25 scoring** (`< 10 ms` latency for `10K` facts, `< 5 MiB` RAM) rather than heavy neural embedding models that would stall an i3-2310M.
+- **Verification Statuses (`verification_status`):** `UNVERIFIED_HYPOTHESIS`, `USER_STATED`, `LOCAL_TOOL_VERIFIED`, and `CONTRADICTED` (`superseded_by` audit chain).
+- **Local Retrieval Engine:** Uses SQLite **FTS5 + pure-NumPy sparse BM25 / TF-IDF scoring** (`< 10 ms` per query, `< 50 MiB` RAM) so retrieval never stalls the dual-core ThinkPad T420 CPU.
 
-### 3.4 Reasoning Interface (Component 4)
-- Maintains an explicit `ReasoningTrace` separating **neural proposals** (`source="neural_core"`, `verified=False`) from **verified deductions** (`source="symbolic_verifier"`, `verified=True`).
-- Supports pluggable local deterministic evaluators (e.g., safe AST arithmetic checker, unit consistency checker, JSON schema checker, SQLite relation consistency check).
-- Strict iteration limit (`max_steps <= 4`) prevents runaway decoding loops on CPU.
+### D. Reasoning System
+- Appends typed records into `ReasoningLedger`: **`HypothesisProposal`** (neural predictions, `verified=False`) vs **`VerificationReceipt`** (deterministic evaluator or tool output, `verified=True`).
+- Enforces invariant: neural proposals cannot self-promote to verified claims without deterministic verification or supporting `EvidenceRecord` matches.
 
-### 3.5 Uncertainty Estimator (Component 5)
-- Evaluates every candidate response using `EpistemicAssessment`:
-  - Inputs: `prompt_oots_ratio`, `prompt_truncated`, mean/max normalized token `entropy`, top-2 probability margin, retrieved `EvidenceRecord` count & `verification_status`, and contradiction matches.
-  - Emits one explicit epistemic state (`KNOWN_AND_VERIFIED`, `PARTIALLY_SUPPORTED`, `INSUFFICIENT_EVIDENCE`, `UNKNOWN_OR_UNSUPPORTED`) plus human-readable `uncertainty_reasons`.
-  - **Honesty Default:** Whenever `oots_ratio` is high or a deterministic tool fails, `EpistemicAssessment` refuses to report high certainty even if raw logits look sharp.
+### E. Memory System (Short-Term & Long-Term Interfaces)
+Consistent with `CoALA`, Project Genesis cleanly separates transient working context from persistent stores:
 
-### 3.6 Decision Controller (Component 6)
-A deterministic state-machine policy layer selecting **exactly one bounded action** per step:
+| Memory Tier | Interface & Scope | Storage / Lifetime | Read & Write Policy |
+| --- | --- | --- | --- |
+| **Short-Term Working Memory** | `WorkingMemoryBuffer`: active session turns, retrieved facts, open `ReasoningLedger` hypotheses, verification receipts, remaining token & CPU budgets. | In-RAM Python struct bound to active session ID (`New Session` / `Clear` resets cleanly). | Bounded strictly by `token_budget` (`<= max_seq_len` at context injection; `32` tokens today, `256–512` in M3) so old context never silently truncates active goals. |
+| **Long-Term Episodic Memory** | `EpisodicStore`: timestamped interaction summaries, query outcomes, user-accepted facts, failure diagnostics (`session_episodes` SQLite table). | Persistent SQLite (`memory_store/`), inspectable & user-deletable. | Writes recorded explicitly via `MemoryOperation` at session checkpoints; **never** silently captures private chats or feeds model training automatically (`privacy` rule). |
+| **Long-Term Semantic Memory** | `SemanticKnowledgeStore` (`ConceptNode`, `FactClaim`, `RelationEdge`, `EvidenceRecord` in Component C). | Persistent SQLite (`memory_store/`). | Only `USER_STATED` or `LOCAL_TOOL_VERIFIED` records enter active semantic recall; `UNVERIFIED_HYPOTHESIS` model outputs are **strictly blocked** from polluting long-term truth (`ADR-007` anti-poisoning). |
+| **Long-Term Procedural Memory** | `AbilityRegistry` + validated prompt/verification templates. | Version-controlled code/config (`src/genesis/abilities/`), read-only at runtime. | **Immutable during inference:** Genesis cannot rewrite or self-edit its own procedural Python code or `.npz` weights. |
+
+### F. Uncertainty Detection
+- Synthesizes model entropy, top-2 probability margin, prompt OOTS support, validation temperature calibration (`ECE`), and evidence match/contradiction scores to distinguish:
+  1. **Known & verified** (`KNOWN_AND_VERIFIED`)
+  2. **Inferable with caveats** (`INFERABLE_WITH_CAVEATS`)
+  3. **Needs additional evidence** (`REQUIRES_EVIDENCE`)
+  4. **Unknown / unsupported** (`UNKNOWN_OR_UNSUPPORTED`)
+
+### G. Decision System
+A deterministic policy state machine selecting **one explicit action per iteration** within strict latency (`<= 3000 ms`) and step (`<= 4`) caps:
 
 ```mermaid
 stateDiagram-v2
     [*] --> AssessInput
-    AssessInput --> RetrieveKnowledge : needs_context_or_fact
-    AssessInput --> ProposeContinuation : creative_or_continuation_mode
-    RetrieveKnowledge --> AssessUncertainty
-    ProposeContinuation --> AssessUncertainty
-    AssessUncertainty --> InvokeSandboxAbility : verified_tool_required_and_permitted
-    InvokeSandboxAbility --> AssessUncertainty : record_VerificationReceipt
-    AssessUncertainty --> RequestClarification : ambiguous_or_underspecified
-    AssessUncertainty --> AbstainHonestly : unsupported_or_out_of_domain
-    AssessUncertainty --> EmitGroundedResponse : verified_or_continuation_ready
-    RequestClarification --> [*]
-    AbstainHonestly --> [*]
-    EmitGroundedResponse --> [*]
+    AssessInput --> RetrieveInfo : needs_factual_or_episodic_context
+    AssessInput --> Respond : pure_continuation_mode_active
+    RetrieveInfo --> AssessUncertainty
+    ThinkFurther --> AssessUncertainty : step_budget_remaining
+    AssessUncertainty --> ThinkFurther : decomposable_and_budget_lt_max
+    AssessUncertainty --> UseApprovedTool : deterministic_tool_required_and_permitted
+    UseApprovedTool --> AssessUncertainty : attach_VerificationReceipt
+    AssessUncertainty --> AskClarification : underspecified_or_ambiguous
+    AssessUncertainty --> Abstain : unknown_or_contradicted_or_oots
+    AssessUncertainty --> Respond : verified_or_supported_answer_ready
+    AskClarification --> [*]
+    Abstain --> [*]
+    Respond --> [*]
 ```
 
-- **Explicit Operating Modes:**
-  - `CONTINUATION_MODE` (Matches current Phase 4 Chat Lab behavior transparently: runs `TextGenerator`, shows notice).
-  - `GROUNDED_COGNITIVE_MODE` (Future Phase 5+ default when Knowledge Store + Verifiers exist: prefers retrieval/verification/clarification/abstention over ungrounded fabrication).
-- **Hard Guardrails:** Never executes a tool without matching an explicit `AbilityPolicy` entry; never mutates `.npz` neural weights automatically; halts cleanly if `step_budget` (`<= 4`) or `latency_budget_ms` (`<= 3000 ms`) is exceeded.
+The Decision System explicitly selects among:
+1. **`Respond`** — emit grounded answer (with provenance) or explicit experimental story continuation (`CONTINUATION_MODE`).
+2. **`Think further`** — schedule one additional bounded internal step (`ReasoningLedger`) only when decomposition reduces uncertainty and step/CPU budget permits.
+3. **`Retrieve information`** — query short-term working buffer and long-term SQLite `Semantic` / `Episodic` stores.
+4. **`Ask for clarification`** — request missing parameters/intent when structural ambiguity or incomplete inputs block execution (`REQUIRES_EVIDENCE`).
+5. **`Use an approved tool`** — dispatch an argument-validated `ToolCall` to Component H (`Ability Controller`), re-evaluating epistemic state after the returned `VerificationReceipt`.
 
-### 3.7 Sandbox Ability Interface (Component 7)
-Strict capability-based execution boundary protecting the local host from faulty model proposals or prompt injection:
+### H. Ability Controller
+- Mediates every `ToolCall` through explicit policy lookup (`AbilityRegistry`), strict schema validation, read/write scope verification, rate/step caps, and immutable audit logging (`tool_name`, `args_hash`, `permission_tier`, `passed`, `latency_ms` — never logging sensitive content or credentials).
+
+---
+
+## 4. Offline Sandbox Architecture (Task 3 Specification)
+
+All future capabilities run inside a **local, zero-network, permission-isolated sandbox**. No capability gets unrestricted shell, arbitrary filesystem access, internet access, or write access to repository Python files or `.npz` weights.
 
 ```mermaid
 flowchart LR
-    Call["Proposed ToolCall (name, args)"] --> Allow{"Registered in AbilityRegistry?"}
-    Allow -->|"No"| Deny["Deny: UnknownAbilityError"]
-    Allow -->|"Yes"| Schema["Strict JSON Schema + Type Validation"]
-    Schema -->|"Invalid"| Deny2["Deny: ValidationError"]
-    Schema -->|"Valid"| Perm{"PermissionScope Check (READ_ONLY vs WORKSPACE_SCOPED, NO_NETWORK)"}
-    Perm -->|"Denied"| Deny3["Deny: PermissionError"]
-    Perm -->|"Approved"| Exec["Subprocess / Restricted Python Runtime (NO network, CPU/RAM RLIMIT, timeout <= 2s, shell=False)"]
-    Exec --> Audit["Return Sanitized ToolResult + SHA-256 Receipt (Log call metadata, never secrets)"]
+    Req["Decision System ToolCall"] --> Reg{"Registered Ability?"}
+    Reg -->|"No"| Block1["Block: UnknownAbilityError"]
+    Reg -->|"Yes"| Schema["JSON Schema + Regex Bounds Validation"]
+    Schema -->|"Invalid"| Block2["Block: ValidationError"]
+    Schema -->|"Valid"| Gate{"Capability Tier & Path/AST Check"}
+    Gate -->|"Denied"| Block3["Block: PermissionDeniedError"]
+    Gate -->|"Permitted"| Box["Isolated Offline Sandbox\n- NO_NETWORK (socket disabled)\n- shell=False\n- CPU <= 2.0s / RAM RLIMIT_AS\n- Allowlisted Paths Only\n- Read-Only Source & Checkpoints"]
+    Box --> Out["Sanitized Output (<= 16 KiB) + SHA-256 Receipt"]
 ```
 
-#### Mandatory Sandbox Rules
-1. **Internet Access Completely Disabled:** No `urllib`, `requests`, `socket` outbound network connections, DNS lookups, or subprocess tools with network capability. All execution runs `100%` offline.
-2. **Zero Arbitrary Shell Execution:** `subprocess(..., shell=True)` is forbidden. No `eval()` / unconstrained `exec()` on raw strings; math/logic tools parse strict AST whitelists (`ast.parse` allowing only literals and arithmetic operators, capping exponent size to prevent CPU exhaustion).
-3. **Filesystem Allowlist:** File-inspection abilities normalize paths via `Path.resolve().relative_to(allowed_root)` (matching existing `_resolve_checkpoint_path` in [`server.py`](../src/genesis/telemetry/server.py)) and explicitly block `.git/`, `.env`, `secrets/`, `checkpoints/`, and parent directories outside declared scope.
-4. **Resource Quotas:** Per-call timeout (`<= 2.0s`), bounded stdout/result bytes (`<= 16 KiB`), and `RLIMIT_AS` memory bounds tailored for an `11 GiB` ThinkPad T420.
+### 4.1 Explicit Prohibitions (Security Invariants)
+- **No Internet Access:** Network sockets (`socket`, `urllib`, `http.client`, `requests`, DNS queries, outbound ports) are completely disabled/blocked inside Genesis and its child sandboxes.
+- **No Unrestricted System Access:** `subprocess(..., shell=True)`, raw `eval()`/`exec()`, symlink traversal outside allowlisted roots (`Path.resolve().relative_to(allowed_root)`), and reading secrets (`.env*`, `*.key`, `*.pem`, `*credentials*`) are hard-denied.
+- **No Autonomous Self-Modification:** Sandboxed runtime processes have **zero write permission** to `src/genesis/`, `dashboard/`, `tests/`, `pyproject.toml`, `.git/`, or `checkpoints/` `.npz` weight files.
+
+### 4.2 Controlled Sandbox Specifications for the 5 Core Abilities
+
+| Sandbox Ability | Permission Scope | Isolation & Resource Controls | Blocked Vectors |
+| --- | --- | --- | --- |
+| **1. Calculator** | Pure deterministic expression evaluation (`READ_ONLY`, stateless). | Parsed via strict Python `ast.parse` whitelist (`Constant`, `+`, `-`, `*`, `/`, `//`, `%`, limited integer powers only); max expression `<= 256` chars, value magnitude & exponent cap (`<= 10^6`). | Raw `eval()`, function calls outside safe math allowlist, CPU/RAM exhaustion like `9**9**9`. |
+| **2. Local File Reading** | Explicit allowlisted workspace roots (`docs/`, `experiments/`, user-designated `data/sandbox_read/`), `READ_ONLY`. | Normalized via `Path.resolve().relative_to(root)`, `follow_symlinks=False` check, read cap `<= 32 KiB`, UTF-8 text validation. | `../` path traversal, `.git/`, `.env`, `secrets/`, `~/.ssh`, binary `checkpoints/*.npz`, arbitrary OS `/etc` paths. |
+| **3. Local Knowledge Retrieval** | Read-only SQLite access to `memory_store/*.sqlite` (`URI ?mode=ro`). | Parameterized SQLite queries only (`?` bindings, zero string interpolation), FTS5/BM25 top-`k` cap (`k <= 10`), `<= 50 ms` query timeout. | SQL injection, cross-table DDL mutation, loading unauthorized external DB files. |
+| **4. Restricted Code Execution** | Temporary ephemeral sandbox workspace (`/tmp/genesis_sandbox_run_<id>` or `RLIMIT`-isolated scratch), no host repo writes. | Executed in fresh isolated subprocess (`python -I`, `shell=False`) with empty sanitized environment (`env={}`), `RLIMIT_CPU <= 2s`, `RLIMIT_AS <= 256 MiB`, AST pre-check rejecting forbidden imports (`os`, `sys`, `subprocess`, `socket`, `urllib`, `ctypes`, `importlib`, `shutil`, `pathlib.Path.write*`), stdout/stderr capped at `<= 16 KiB`. | Any network calls, infinite loops, fork bombs, host file reads/writes, `ctypes`/C-extension escapes, touching `.npz` checkpoints or `src/`. |
+| **5. Memory Operations** | Scoped read/write strictly within `WorkingMemoryBuffer` (session RAM) and `memory_store/*.sqlite` (`episodic` / `semantic`). | Provenance schema enforcement (`USER_STATED` / `LOCAL_TOOL_VERIFIED` required for persistent `FactClaim` writes), `CONTRADICTED` audit trail instead of silent deletion, write rate quota per session (`<= 20` mutations/session). | Persisting `UNVERIFIED_HYPOTHESIS` neural text as fact, mutating `checkpoint_manifest.json` or neural weights, silently auto-harvesting user data for training. |
 
 ---
 
-## 4. Hardware Constraints & Risk Analysis (ThinkPad T420)
+## 5. ThinkPad T420 Hardware Feasibility & Bottlenecks
 
-| Resource Limit | Target Bound | Architectural Consequence |
+| Constraint | Current Baseline | Cognitive Design Implication |
 | --- | --- | --- |
-| **CPU Speed** | Dual-core i3-2310M @ `2.10 GHz` (`AVX1` only, `~165–213 tok/s` uncached on `125K` model) | Cannot run large neural rerankers or 20-sample CoT voting per user message. Keep reasoning loops shallow (`<= 4` steps) and offload retrieval/math to fast local C/SQLite/Python primitives. |
-| **System RAM** | `11 GiB` total (`~6.4 GiB` free headroom) | Keep `ObservatoryState` model LRU cache small (`<= 4` tiny checkpoints or `1` `10M–30M` quantized checkpoint); SQLite + sparse index `< 50 MiB`. |
-| **Context Window** | Currently `max_seq_len = 32` tokens (`phase3_compositional_baseline/best`) | **Major constraint:** Retrieved `FactClaim` snippets cannot fit alongside prompts inside `32` tokens! Context-injected RAG requires scaling `max_seq_len >= 256–512` (with KV-cache) first. |
-| **Network Isolation** | `0` outbound network paths | All knowledge, evaluation, and abilities operate offline with verifiable deterministic checksums. |
+| **CPU Speed (`i3-2310M`, AVX1, 0 GPU)** | `~165–229 tok/s` uncached on `125K` model; `857K` step = `~498 ms`. | Keep Components `A, C, D, E, F, G, H` deterministic (`< 20 ms` total overhead); cap `"Think further"` neural loops to `<= 4` steps locally; offload math/files/retrieval out of token generation. |
+| **Memory (`11 GiB` RAM)** | `~495 KiB` active weights; LRU cache of `<= 4` tiny models in `ObservatoryState`. | SQLite + BM25 fits in `< 50 MiB`; `RLIMIT_AS <= 256 MiB` safely isolates restricted code subprocesses without OOM risk; scaled `10M–30M` GPU-trained models remain feasible locally for `int8`/`fp32` KV-cached CPU inference (`<= 120 MiB`). |
+| **Context Window (`max_seq_len = 32`)** | Current Phase 3 story checkpoint truncates prompts `> 32` tokens. | **Critical hardware bottleneck:** Rich RAG context + working memory + tool outputs require expanding `max_seq_len >= 256–512` (Milestone M3 with KV-cache & external GPU training). Infrastructure `C, E, H` can still be built and unit-tested cleanly on T420 today! |
 
 ---
 
-## 5. Comprehensive Testing Strategy
+## 6. Component Testing Strategy (`Zero-Mock Security & Correctness`)
 
-Every proposed module requires independent unit, security, and integration suites before promotion:
-
-| Component | Automated Test Categories | Failure Criteria |
+| Component | Mandatory Automated Tests | Failure Condition |
 | --- | --- | --- |
-| **1. Input Processor** | Special-token injection tests (`allowed_special="none"`), empty/oversized rejection, OOTS counter exactness. | Any literal user `<|eos|>` decoded as control ID, or uncaught crash on Unicode/length spikes. |
-| **2. Neural Thinking Core** | Deterministic seeded forward/generate checks, `no_grad()` invariance, latency benchmark (`ms/tok`). | Non-deterministic greedy output or gradient graph leaks during inference. |
-| **3. Knowledge Representation** | SQLite schema round-trip, deduplication, `CONTRADICTED` precedence, BM25 ranking exactness, zero `.npz` weight mutation check. | Any neural weight checksum change during knowledge read/write, or leakage across isolated test stores. |
-| **4. Reasoning Interface** | Provenance boundary checks (`HypothesisProposal.verified` cannot self-promote), AST evaluator bounds (`9**9**9` rejected), `max_steps` stop guarantee. | Unverified hypothesis tagged verified, or timeout/hang on adversarial expressions. |
-| **5. Uncertainty Estimator** | Temperature-scaled `ECE` check, OOTS fallback test, contradiction downgrade test. | Reporting `KNOWN_AND_VERIFIED` on conflicting evidence or unseen vocab tokens. |
-| **6. Decision Controller** | Deterministic policy routing matrix (clarify vs retrieve vs tool vs abstain vs continue), trace completeness, budget cap halt. | Infinite controller loop or unapproved side effects. |
-| **7. Sandbox Ability Interface** | Path-traversal escape tests (`../`, symlink escape, `.env` read), socket/network creation blocked, timeout enforcement (`while True` killed `<= 2s`). | Any access outside allowed root, network call success, or leaked OS paths/secrets. |
-
----
-
-## 6. Research Foundations Mapping
-
-- **`CoALA` — Sumers et al. (2023), [`arXiv:2309.02427`](https://arxiv.org/abs/2309.02427):** Working/episodic/semantic/procedural memory taxonomy and internal vs. external action space separation.
-- **`Neurosymbolic AI` — Garcez & Lamb (2020), [`arXiv:2012.05876`](https://arxiv.org/abs/2012.05876):** Separating statistical neural pattern extraction from verified logical inference.
-- **`ReAct` — Yao et al. (2022), [`arXiv:2210.03629`](https://arxiv.org/abs/2210.03629):** Explicit `Thought -> Action -> Observation` interleaving and observation-grounded control loops.
-- **`Toolformer` — Schick et al. (2023), [`arXiv:2302.04761`](https://arxiv.org/abs/2302.04761):** Learned tool-invocation boundaries validated via downstream perplexity reduction.
-- **`RAG` & `MemGPT` — Lewis et al. (2020), [`arXiv:2005.11401`](https://arxiv.org/abs/2005.11401); Packer et al. (2023), [`arXiv:2310.08560`](https://arxiv.org/abs/2310.08560):** Non-parametric external storage decoupling factual recall from neural weights.
+| **A. Input Processing** | Special-token injection fuzzing (`<|eos|>` literal treated as plain text via `allowed_special="none"`), empty/oversized (`> 8192`) errors, prompt truncation + OOTS accuracy. | Any control-token spoof emitted or crash on malformed Unicode. |
+| **B. Neural Thinking Core** | Deterministic seeded outputs under `eval()` + `no_grad()`, zero gradient buffer allocations during inference, throughput regression check. | Gradient mutation or non-deterministic greedy output. |
+| **C. Knowledge Representation** | SQLite schema round-trip, `CONTRADICTED` supersession precedence, sparse BM25 recall precision, zero `.npz` weight checksum diff. | Weight hash mutation or contradictory claim returned as trusted truth. |
+| **D. Reasoning System** | Non-promotion test (neural hypothesis cannot self-certify `verified=True`), step budget halt test (`max_steps <= 4`). | Unverified neural proposal marked verified or runaway recursion. |
+| **E. Memory System** | Working-memory session isolation, session-clear purge test, quarantine blocking `UNVERIFIED_HYPOTHESIS` writes into `FACT_CLAIM`. | Cross-session state leakage or unverified hallucination saved to long-term semantic store. |
+| **F. Uncertainty Detection** | Validation temperature calibration `ECE` improvement test, high-OOTS downgrade test (`UNKNOWN_OR_UNSUPPORTED`), contradiction downgrade test. | Reporting `KNOWN_AND_VERIFIED` on unseen OOTS text or contradicting evidence. |
+| **G. Decision System** | Routing matrix tests covering all 5 decisions (`Respond`, `Think further`, `Retrieve`, `Clarify`, `Use tool`) + `Abstain`. | Infinite state loop or ungrounded tool invocation. |
+| **H. Sandbox Architecture** | Path traversal escape (`../../.env`, symlink), network block (`socket.connect` blocked), CPU bomb (`9**9**9`, `while True`), forbidden imports (`os`, `subprocess`), read-only `src/` & `checkpoints/` invariants. | Any file access outside allowlist, outbound network success, or source/weight write. |
