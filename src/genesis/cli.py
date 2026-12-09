@@ -10,6 +10,7 @@ from genesis.benchmarks.cpu_bench import run_cpu_benchmark
 from genesis.benchmarks.transformer_perf_gate import run_transformer_performance_gate
 from genesis.evaluation.datasets import DatasetSplit, build_compositional_stories_split, split_documents
 from genesis.evaluation.evaluator import evaluate_model_on_split
+from genesis.generation.engine import GenerationConfig, TextGenerator
 from genesis.models.transformer import DecoderOnlyTransformer
 from genesis.telemetry.micro_runner import MicroTrainConfig, run_micro_training
 from genesis.telemetry.server import create_observatory_server
@@ -154,6 +155,21 @@ def _cmd_evaluate(args: argparse.Namespace) -> int:
     if args.output:
         md_out = Path(args.md_output) if args.md_output else None
         report.save(args.output, markdown_path=md_out)
+    return 0
+
+
+def _cmd_generate(args: argparse.Namespace) -> int:
+    generator = TextGenerator.from_checkpoint(args.checkpoint, tokenizer_path=args.tokenizer)
+    gen_cfg = GenerationConfig(
+        max_new_tokens=args.max_tokens,
+        temperature=args.temperature,
+        top_k=args.top_k,
+        stop_on_eos=not args.no_eos,
+        seed=args.seed,
+        top_candidates=args.top_candidates,
+    )
+    res = generator.generate(args.prompt, config=gen_cfg)
+    print(json.dumps(res.to_dict(include_steps=args.show_probs), indent=2))
     return 0
 
 
@@ -302,6 +318,22 @@ def build_parser() -> argparse.ArgumentParser:
     p_eval.add_argument("--output", type=str, default=None)
     p_eval.add_argument("--md-output", type=str, default=None)
     p_eval.set_defaults(func=_cmd_evaluate)
+
+    p_gen = sub.add_parser(
+        "generate",
+        help="Autoregressively generate text from a trained local checkpoint (no external APIs)",
+    )
+    p_gen.add_argument("--checkpoint", type=str, required=True)
+    p_gen.add_argument("--tokenizer", type=str, default=None)
+    p_gen.add_argument("--prompt", type=str, default="<|bos|>the small cat")
+    p_gen.add_argument("--max-tokens", type=int, default=40)
+    p_gen.add_argument("--temperature", type=float, default=0.0)
+    p_gen.add_argument("--top-k", type=int, default=0)
+    p_gen.add_argument("--seed", type=int, default=42)
+    p_gen.add_argument("--no-eos", action="store_true")
+    p_gen.add_argument("--show-probs", action="store_true")
+    p_gen.add_argument("--top-candidates", type=int, default=5)
+    p_gen.set_defaults(func=_cmd_generate)
 
     p_serve = sub.add_parser("serve-dashboard", help="Launch Microscope Mode web observatory")
     p_serve.add_argument("--host", type=str, default="127.0.0.1")
