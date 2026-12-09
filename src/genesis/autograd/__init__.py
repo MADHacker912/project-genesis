@@ -6,7 +6,9 @@ from genesis.autograd.tensor import (
     concatenate,
     cross_entropy,
     embedding_lookup,
+    is_grad_enabled,
     mse_loss,
+    no_grad,
 )
 
 __all__ = [
@@ -15,5 +17,7 @@ __all__ = [
     "concatenate",
     "cross_entropy",
     "embedding_lookup",
+    "is_grad_enabled",
     "mse_loss",
+    "no_grad",
 ]

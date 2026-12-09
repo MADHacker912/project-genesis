@@ -7,11 +7,31 @@ differences without opaque framework magic.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
 from typing import Any
 
 import numpy as np
 from numpy.typing import ArrayLike, DTypeLike
+
+_GRAD_ENABLED: bool = True
+
+
+def is_grad_enabled() -> bool:
+    """Return True when reverse-mode autograd graph recording is active."""
+    return _GRAD_ENABLED
+
+
+@contextmanager
+def no_grad() -> Iterator[None]:
+    """Context manager disabling autograd graph construction to reduce inference/eval memory."""
+    global _GRAD_ENABLED
+    prev = _GRAD_ENABLED
+    _GRAD_ENABLED = False
+    try:
+        yield
+    finally:
+        _GRAD_ENABLED = prev
 
 
 def _unbroadcast(grad: np.ndarray, target_shape: tuple[int, ...]) -> np.ndarray:
@@ -60,13 +80,14 @@ class Tensor:
         if not np.issubdtype(arr.dtype, np.floating):
             arr = arr.astype(np.float32)
         self.data: np.ndarray = arr
-        self.requires_grad: bool = requires_grad
+        effective_req = bool(requires_grad and (_GRAD_ENABLED or not _children))
+        self.requires_grad: bool = effective_req
         self.label: str = label
         self.grad: np.ndarray | None = (
-            np.zeros_like(self.data) if requires_grad else None
+            np.zeros_like(self.data) if effective_req else None
         )
-        self._prev: tuple[Tensor, ...] = _children
-        self._op: str = _op
+        self._prev: tuple[Tensor, ...] = _children if effective_req else ()
+        self._op: str = _op if effective_req else ""
         self._backward: Callable[[], None] = lambda: None
 
     @property

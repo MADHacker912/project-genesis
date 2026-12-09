@@ -8,6 +8,8 @@ from pathlib import Path
 
 from genesis.benchmarks.cpu_bench import run_cpu_benchmark
 from genesis.benchmarks.transformer_perf_gate import run_transformer_performance_gate
+from genesis.evaluation.datasets import DatasetSplit, build_compositional_stories_split, split_documents
+from genesis.evaluation.evaluator import evaluate_model_on_split
 from genesis.models.transformer import DecoderOnlyTransformer
 from genesis.telemetry.micro_runner import MicroTrainConfig, run_micro_training
 from genesis.telemetry.server import create_observatory_server
@@ -110,6 +112,48 @@ def _cmd_train_transformer(args: argparse.Namespace) -> int:
             indent=2,
         )
     )
+    return 0
+
+
+def _cmd_evaluate(args: argparse.Namespace) -> int:
+    ckpt_dir = Path(args.checkpoint_dir)
+    tok_path = Path(args.tokenizer) if args.tokenizer else ckpt_dir.parent / "tokenizer.json"
+    tokenizer = ByteLevelBPETokenizer.load(tok_path)
+    model, meta = DecoderOnlyTransformer.load_checkpoint(ckpt_dir)
+
+    if args.corpus == "compositional":
+        split: DatasetSplit = build_compositional_stories_split(seed=args.seed, n_docs=args.n_docs)
+    else:
+        from genesis.telemetry.transformer_runner import build_tiny_language_corpus
+
+        legacy = build_tiny_language_corpus(args.corpus)
+        unseen_extra = [
+            "<|bos|>a small fox saw the bright moon above a dark river.<|eos|>",
+            "<|bos|>the little bird jumped over the warm oak log at dawn.<|eos|>",
+        ]
+        all_unique = list(
+            dict.fromkeys(
+                [l.strip() for l in legacy.train_text.splitlines() if l.strip()]
+                + [l.strip() for l in legacy.val_text.splitlines() if l.strip()]
+                + unseen_extra
+            )
+        )
+        split = split_documents(all_unique, dataset_id=f"{args.corpus}_disjoint", seed=args.seed)
+
+    report = evaluate_model_on_split(
+        model=model,
+        tokenizer=tokenizer,
+        split=split,
+        run_id=str(meta.get("run_id", ckpt_dir.parent.name)),
+        checkpoint_dir=ckpt_dir,
+        batch_size=args.batch_size,
+        seed=args.seed,
+    )
+    payload = report.to_dict()
+    print(json.dumps(payload, indent=2))
+    if args.output:
+        md_out = Path(args.md_output) if args.md_output else None
+        report.save(args.output, markdown_path=md_out)
     return 0
 
 
@@ -244,6 +288,20 @@ def build_parser() -> argparse.ArgumentParser:
     p_sample.add_argument("--top-k", type=int, default=0)
     p_sample.add_argument("--seed", type=int, default=42)
     p_sample.set_defaults(func=_cmd_sample_transformer)
+
+    p_eval = sub.add_parser(
+        "evaluate",
+        help="Evaluate a checkpoint deterministically on leak-free train/val/test splits",
+    )
+    p_eval.add_argument("--checkpoint-dir", type=str, required=True)
+    p_eval.add_argument("--tokenizer", type=str, default=None)
+    p_eval.add_argument("--corpus", choices=["compositional", "nursery", "patterns"], default="compositional")
+    p_eval.add_argument("--n-docs", type=int, default=360)
+    p_eval.add_argument("--batch-size", type=int, default=8)
+    p_eval.add_argument("--seed", type=int, default=42)
+    p_eval.add_argument("--output", type=str, default=None)
+    p_eval.add_argument("--md-output", type=str, default=None)
+    p_eval.set_defaults(func=_cmd_evaluate)
 
     p_serve = sub.add_parser("serve-dashboard", help="Launch Microscope Mode web observatory")
     p_serve.add_argument("--host", type=str, default="127.0.0.1")
