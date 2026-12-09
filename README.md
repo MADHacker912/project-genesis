@@ -8,6 +8,33 @@
 
 ---
 
+## Project Genesis — Introduction
+
+Project Genesis explores how far a language intelligence system can be engineered strictly from first principles — starting with zero borrowed model weights, zero external LLM APIs, and a 2011 CPU-only laptop — while keeping every computation, failure mode, and training tradeoff inspectable in the open.
+
+<!-- Video link target: replace #video-hosting-status with the hosted MP4 / GitHub Release / YouTube URL (or paste a GitHub user-attachments .mp4 URL for native inline playback) once publicly uploaded. -->
+<p align="center">
+  <a href="#video-hosting-status" title="Project Genesis — Official Introduction Film (01:58 · 1920x1080 · 30 FPS)">
+    <img src="docs/assets/project-genesis-intro-thumbnail.png" alt="Project Genesis — Official Introduction Film Preview (01:58 · 1920x1080 · 30 FPS)" width="840" />
+  </a>
+  <br />
+  <img src="docs/assets/project-genesis-intro-preview.jpg" alt="Scenes from the introduction film: ThinkPad T420 hardware audit, authentic source code, 120-step baseline curves, and live Neural Observatory" width="840" />
+</p>
+
+### What the Introduction Film Demonstrates
+
+Rendered at **1920×1080, 30 FPS (`01:58` / `118.6s`, H.264 MP4)** from the standalone Remotion project, the film documents the Phase 0–2 milestone across genuine system captures:
+
+- **Genuine Hardware Constraints:** Live OS inspection confirming execution on a 2011 **Lenovo ThinkPad T420** (`Intel Core i3-2310M`, `11 GiB RAM`, integrated graphics only, no dedicated GPU) in `Python 3.12` and pure NumPy.
+- **From-Scratch Code to Architecture:** Real repository code across [`tensor.py`](src/genesis/autograd/tensor.py), [`bpe.py`](src/genesis/tokenizer/bpe.py), [`transformer.py`](src/genesis/models/transformer.py), and [`transformer_runner.py`](src/genesis/telemetry/transformer_runner.py), tracing reverse-mode autograd, byte-level BPE (`vocab=320`), causal attention, and Pre-Norm Transformer blocks.
+- **Recorded Experiments & Honest Baselines:** Real Phase 1 MicroMLP XOR convergence (`17` parameters), automated tests from that milestone (`24 passed` at initial release; expanded to `42` tests in Phases 3–4), and the `121,152`-parameter Transformer baseline across `120` steps (`train loss 5.7843 → 0.0725`, `val loss 5.7766 → 2.8665`) openly illustrating memorization vs. generalization.
+- **Live Observatory & Open Research Boundary:** Direct screen captures from `http://127.0.0.1:8420` (**Microscope Mode** and **Architecture Mode** weight, gradient, and causal attention maps), separated cleanly from future research directions (memory, continual learning, and reasoning).
+
+<a id="video-hosting-status"></a>
+> **Full Video Hosting Status (Pending Public Upload):** The master render (`project-genesis-launch-1080p.mp4`, `24.68 MiB` / `25.87 MB`) is omitted from Git source history to keep the repository lightweight. No public release asset or streaming URL has been published yet — once hosted (via GitHub README video attachment or GitHub Releases), link the clickable preview above directly to the published video URL.
+
+---
+
 ## What Is Project Genesis?
 
 Project Genesis is a long-term educational and research engineering project built completely from first principles. It is **not** a chatbot wrapper around existing APIs or pretrained weights.
