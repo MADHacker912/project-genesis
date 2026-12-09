@@ -27,7 +27,21 @@ Measured via `.venv/bin/genesis bench-transformer-gate` ([`../experiments/phase2
 - **Small Transformer (`4L, 4H, d=128, T=64, B=8, V=512, ~857K params`):** `498.64 ms/step`, **`1,026.8 tokens/sec`**, `301.59 MiB` peak traced memory
 - **Full `120`-step `nursery` training (`121,152` params, incl. eval + telemetry + generation):** `2,210.4 tokens/sec` avg, loss `5.784 -> 0.072`
 
-*Note: PyTorch CPU wheel `tokens/sec` remains unmeasured while Gate 0 is deferred under Option 2.*
+### Measured Phase 3 Pure-NumPy Optimizations & Generalization Cost (Observed)
+Measured directly on the ThinkPad T420 (`Python 3.12.16`, `NumPy 2.5.5`, [`../experiments/phase3_generalization_benchmark.json`](../experiments/phase3_generalization_benchmark.json)):
+- **`no_grad()` Cyclic-GC Elimination + Length-Sorted Batched Eval (`36` val docs, `1,739` tokens, `2L, d=64, T=32`):**
+  - Before (`_backward` closure retention + fragmented length bucketing): `1.78s` (`976.2 tokens/sec`), `36.27 MiB` traced peak.
+  - After (`_set_backward` guard in `no_grad()` + sorted tight right-padded evaluation batches): **`0.42s` (`4,104.5 tokens/sec`, `4.2x` speedup), `7.47 MiB` traced peak (`4.86x` peak RAM reduction)**.
+- **Peak Traced Memory & Throughput Across Training Scales (`compositional_stories_n450`, `V=384`, incl. `tracemalloc` overhead):**
+  - `1L, d=48, B=8, T=32` (`46,224` params, 120 steps): `8.80s` (`3,490.7 tok/s`), `154.76 MiB` traced peak.
+  - `2L, d=64, B=4, T=32` (`125,248` params, 120 steps): `21.85s` (`703.1 tok/s`), `185.31 MiB` traced peak.
+  - `2L, d=64, B=8, T=32` (`125,248` params, 120 steps): `20.36s` (`1,508.6 tok/s`), `291.14 MiB` traced peak.
+  - `2L, d=64, B=16, T=32` (`125,248` params, 120 steps): `27.92s` (`2,200.8 tok/s`), **`792.27 MiB`** traced peak (autograd intermediate tensors scale linearly with batch size `B`).
+  - `3L, d=64, B=8, T=32` (`175,552` params, 120 steps): `24.83s` (`1,237.3 tok/s`), `484.05 MiB` traced peak.
+  - `240`-step Phase 3 baseline (`checkpoints/phase3_compositional_baseline`): `49.05s` total training + full eval (`0.4468` test loss / `1.56` PPL).
+- **Autoregressive Generation Throughput (`TextGenerator`, uncached `2L, d=64, T=32`, `36` tokens):** `~62–131 tokens/sec` on CPU (`0.28–0.58s` per 36-token completion).
+
+*Note: PyTorch CPU wheel `tokens/sec` remains unmeasured while Gate 0 stays deferred.*
 
 ---
 
@@ -72,16 +86,16 @@ Every parameter in standard `fp32` training occupies **4 bytes** across 4 persis
 
 ## 4. Which Experiments Stay Local vs. Move to External GPUs
 
-### Run Locally on ThinkPad T420 (Phases 0, 1, 2, 4, 5, and Small Phase 8 Tests)
+### Run Locally on ThinkPad T420 (Phases 0–3 Evaluation/Generation, Phase 4 Inference, Small Phase 8 Tests)
 1. **All code engineering, unit tests (`pytest`), type checking, and linting.**
 2. **BPE tokenizer training & encoding benchmarks** on `1 MB – 100 MB` text corpora.
 3. **Phase 1 Microscope Mode** (autograd validation, tiny MLPs, individual neuron visualization).
-4. **Phase 2 Micro-Transformer validation** (`<= 1M` params on toy corpora, single-batch overfit checks, causal mask checks, deterministic reproducibility checks).
+4. **Phase 2–3 Micro-Transformer training, leak-free eval & generalization ablations** (`<= 1M` params on toy/compositional corpora, causal mask checks, deterministic checkpoint & generation parity).
 5. **Phase 4 Local Inference & Phase 5 Memory Engine:** Running inference on trained `1M–30M` checkpoints downloaded back from GPU runs!
-6. **Dashboard UI hosting & offline replay** of `events.jsonl` logs recorded locally or on remote GPUs.
+6. **Dashboard UI hosting & offline replay** of `events.jsonl` logs and `registry.json` evaluation artifacts recorded locally or on remote GPUs.
 
-### Require External GPU Compute (Phases 3, 6, 7, and Scaled Phase 8)
-1. **Phase 3 Coherent Pretraining:** Training `10M–125M` parameter models on `200M–2.5B` tokens (e.g., TinyStories / FineWeb-Edu subsets) to reach genuine language fluency.
+### Require External GPU Compute (Scaled Pretraining `10M–125M`, Phase 6, Phase 7, Scaled Phase 8)
+1. **Scaled Coherent Pretraining:** Training `10M–125M` parameter models on `200M–2.5B` tokens (e.g., TinyStories / FineWeb-Edu subsets) to reach open-domain English fluency (infeasible on pure-NumPy 2-core T420 CPU).
 2. **Phase 6 SFT & Reasoning Sweeps:** Multi-epoch fine-tuning and evaluation suites over full benchmarks.
 3. **Phase 7 Multi-Seed Architecture Ablations:** Training 3+ seeds each of baseline Transformer vs. candidate Genesis memory/SSM hybrids under matched token budgets.
 4. **Phase 8 Scaled Continual Learning Stress Tests:** Repeated consolidation cycles with large replay buffers.

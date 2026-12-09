@@ -13,12 +13,23 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
+from genesis.evaluation.datasets import build_compositional_stories_split, split_documents
+from genesis.evaluation.evaluator import evaluate_model_on_split
+from genesis.evaluation.experiments import (
+    GeneralizationConfig,
+    run_generalization_experiment,
+)
+from genesis.evaluation.registry import ExperimentRegistry
+from genesis.generation.engine import GenerationConfig, TextGenerator
+from genesis.models.transformer import DecoderOnlyTransformer
 from genesis.telemetry.emitter import TelemetryBroker, validate_run_id
 from genesis.telemetry.micro_runner import MicroTrainConfig, run_micro_training
 from genesis.telemetry.transformer_runner import (
     TransformerTrainConfig,
+    build_tiny_language_corpus,
     run_transformer_training,
 )
+from genesis.tokenizer.bpe import ByteLevelBPETokenizer
 
 _DASHBOARD_ALLOWED_FILES = {"index.html", "styles.css", "app.js"}
 
@@ -26,14 +37,239 @@ _DASHBOARD_ALLOWED_FILES = {"index.html", "styles.css", "app.js"}
 class ObservatoryState:
     """Shared state across HTTP handlers for run discovery and live training."""
 
-    def __init__(self, repo_root: Path, runs_dir: Path | None = None) -> None:
+    def __init__(
+        self,
+        repo_root: Path,
+        runs_dir: Path | None = None,
+        checkpoints_dir: Path | None = None,
+    ) -> None:
         self.repo_root = repo_root
         self.dashboard_dir = repo_root / "dashboard"
         self.runs_dir = runs_dir if runs_dir is not None else (repo_root / "experiments" / "runs")
         self.runs_dir.mkdir(parents=True, exist_ok=True)
+        self.checkpoints_dir = (
+            checkpoints_dir if checkpoints_dir is not None else (repo_root / "checkpoints")
+        )
+        self.registry = ExperimentRegistry(self.runs_dir / "registry.json")
         self.broker = TelemetryBroker()
         self._train_lock = threading.Lock()
         self.active_run_id: str | None = None
+
+    def _resolve_checkpoint_path(self, checkpoint_id: str) -> Path:
+        clean = checkpoint_id.strip().strip("/")
+        if not clean or ".." in clean.split("/") or clean.startswith("~"):
+            raise ValueError(f"Invalid checkpoint identifier: {checkpoint_id!r}")
+        base = self.checkpoints_dir.resolve()
+        candidate = (base / clean).resolve()
+        try:
+            candidate.relative_to(base)
+        except ValueError as exc:
+            raise ValueError(f"Checkpoint path escapes checkpoints directory: {checkpoint_id!r}") from exc
+        if not (candidate / "weights.npz").exists() or not (candidate / "config.json").exists():
+            raise FileNotFoundError(f"Checkpoint {checkpoint_id!r} not found")
+        return candidate
+
+    def list_checkpoints(self) -> list[dict[str, Any]]:
+        if not self.checkpoints_dir.exists():
+            return []
+        found: list[dict[str, Any]] = []
+        base = self.checkpoints_dir.resolve()
+        for weights_file in sorted(self.checkpoints_dir.rglob("weights.npz")):
+            ckpt_dir = weights_file.parent.resolve()
+            if not (ckpt_dir / "config.json").exists():
+                continue
+            rel_id = ckpt_dir.relative_to(base).as_posix()
+            manifest_path = ckpt_dir / "checkpoint_manifest.json"
+            meta_path = ckpt_dir / "meta.json"
+            cfg = json.loads((ckpt_dir / "config.json").read_text(encoding="utf-8"))
+            meta: dict[str, Any] = {}
+            if manifest_path.exists():
+                meta = json.loads(manifest_path.read_text(encoding="utf-8"))
+            elif meta_path.exists():
+                meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            extra = meta.get("extra", {}) if isinstance(meta.get("extra"), dict) else {}
+            tok_ok = (ckpt_dir / "tokenizer.json").exists() or (
+                ckpt_dir.parent / "tokenizer.json"
+            ).exists()
+            if not tok_ok:
+                continue
+            found.append(
+                {
+                    "checkpoint_id": rel_id,
+                    "step": meta.get("step", 0),
+                    "seed": meta.get("seed", cfg.get("seed", 42)),
+                    "dataset_id": meta.get("dataset_id", cfg.get("dataset_id", "unknown")),
+                    "dataset_hash": meta.get("dataset_hash", ""),
+                    "parameter_count": meta.get("parameter_count"),
+                    "vocab_size": cfg.get("vocab_size"),
+                    "d_model": cfg.get("d_model"),
+                    "n_layers": cfg.get("n_layers"),
+                    "max_seq_len": cfg.get("max_seq_len"),
+                    "val_loss": extra.get("val_loss", meta.get("val_loss")),
+                    "test_loss": extra.get("test_loss", meta.get("test_loss")),
+                    "is_best_val": bool(extra.get("is_best_val", rel_id.endswith("/best"))),
+                    "has_optimizer_state": (ckpt_dir / "optimizer_state.npz").exists(),
+                    "has_full_manifest": manifest_path.exists(),
+                }
+            )
+        return found
+
+    def list_experiments(self) -> dict[str, Any]:
+        records = self.registry.load_all()
+        best_reg = self.registry.best_by_val_loss()
+        bench_path = self.repo_root / "experiments" / "phase3_generalization_benchmark.json"
+        benchmark_runs: list[dict[str, Any]] = []
+        if bench_path.exists():
+            try:
+                bench = json.loads(bench_path.read_text(encoding="utf-8"))
+                benchmark_runs = list(bench.get("experiments", [])) + list(
+                    bench.get("overfitting_stress_experiments", [])
+                )
+            except json.JSONDecodeError:
+                benchmark_runs = []
+        return {
+            "registry_experiments": records,
+            "best_validation_checkpoint": best_reg,
+            "documented_benchmark_runs": benchmark_runs,
+        }
+
+    def evaluate_checkpoint_payload(self, payload: dict[str, Any]) -> dict[str, Any]:
+        ckpt_id = str(payload.get("checkpoint_id", "")).strip()
+        if not ckpt_id:
+            raise ValueError("checkpoint_id is required")
+        ckpt_dir = self._resolve_checkpoint_path(ckpt_id)
+        tok_path = (
+            ckpt_dir / "tokenizer.json"
+            if (ckpt_dir / "tokenizer.json").exists()
+            else ckpt_dir.parent / "tokenizer.json"
+        )
+        tokenizer = ByteLevelBPETokenizer.load(tok_path)
+        model, meta = DecoderOnlyTransformer.load_checkpoint(ckpt_dir)
+
+        corpus = str(payload.get("corpus", "compositional"))
+        seed = int(payload.get("seed", 42))
+        n_docs = max(12, min(int(payload.get("n_docs", 450)), 600))
+        if corpus == "compositional":
+            split = build_compositional_stories_split(seed=seed, n_docs=n_docs)
+        elif corpus in ("nursery", "patterns"):
+            legacy = build_tiny_language_corpus(corpus)
+            unseen_extra = [
+                "<|bos|>a small fox saw the bright moon above a dark river.<|eos|>",
+                "<|bos|>the little bird jumped over the warm oak log at dawn.<|eos|>",
+            ]
+            all_unique = list(
+                dict.fromkeys(
+                    [line.strip() for line in legacy.train_text.splitlines() if line.strip()]
+                    + [line.strip() for line in legacy.val_text.splitlines() if line.strip()]
+                    + unseen_extra
+                )
+            )
+            split = split_documents(all_unique, dataset_id=f"{corpus}_disjoint", seed=seed)
+        else:
+            raise ValueError(f"Unsupported evaluation corpus {corpus!r}")
+
+        report = evaluate_model_on_split(
+            model=model,
+            tokenizer=tokenizer,
+            split=split,
+            run_id=str(meta.get("experiment_id", meta.get("run_id", ckpt_id))),
+            checkpoint_dir=ckpt_id,
+            batch_size=8,
+            seed=seed,
+        )
+        out = report.to_dict()
+        out["checkpoint_id"] = ckpt_id
+        out["checkpoint_meta"] = meta
+        return out
+
+    def generate_text_payload(self, payload: dict[str, Any]) -> dict[str, Any]:
+        ckpt_id = str(payload.get("checkpoint_id", "")).strip()
+        if not ckpt_id:
+            raise ValueError("checkpoint_id is required")
+        ckpt_dir = self._resolve_checkpoint_path(ckpt_id)
+        generator = TextGenerator.from_checkpoint(ckpt_dir)
+        prompt = str(payload.get("prompt", "<|bos|>the small cat"))
+        max_tokens = max(1, min(int(payload.get("max_new_tokens", 36)), 96))
+        temperature = max(0.0, min(float(payload.get("temperature", 0.0)), 3.0))
+        top_k = max(0, min(int(payload.get("top_k", 0)), generator.tokenizer.vocab_size))
+        stop_on_eos = bool(payload.get("stop_on_eos", True))
+        seed = int(payload.get("seed", 42))
+
+        gen_cfg = GenerationConfig(
+            max_new_tokens=max_tokens,
+            temperature=temperature,
+            top_k=top_k,
+            stop_on_eos=stop_on_eos,
+            seed=seed,
+            top_candidates=5,
+        )
+        result = generator.generate(prompt, config=gen_cfg)
+        out = result.to_dict(include_steps=True)
+        out["checkpoint_id"] = ckpt_id
+        return out
+
+    def start_generalization_run(self, payload: dict[str, Any]) -> str:
+        with self._train_lock:
+            if self.active_run_id is not None:
+                raise RuntimeError(f"Training run {self.active_run_id!r} is already active")
+            steps = max(10, min(int(payload.get("steps", 120)), 300))
+            n_layers = max(1, min(int(payload.get("n_layers", 2)), 3))
+            n_heads = max(1, min(int(payload.get("n_heads", 4)), 8))
+            d_model = max(16, min(int(payload.get("d_model", 64)), 96))
+            seq_len = max(8, min(int(payload.get("seq_len", 32)), 48))
+            batch_size = max(2, min(int(payload.get("batch_size", 8)), 16))
+            lr = max(1e-5, min(float(payload.get("lr", 3e-3)), 5e-2))
+            weight_decay = max(0.0, min(float(payload.get("weight_decay", 0.01)), 1.0))
+            dropout = max(0.0, min(float(payload.get("dropout", 0.0)), 0.5))
+            patience = max(0, min(int(payload.get("early_stopping_patience", 2)), 10))
+            max_train_docs_raw = payload.get("max_train_docs")
+            max_train_docs = int(max_train_docs_raw) if max_train_docs_raw else None
+            seed = int(payload.get("seed", 42))
+            raw_id = payload.get("experiment_id")
+            exp_id = (
+                validate_run_id(str(raw_id))
+                if raw_id
+                else f"gen-seed{seed}-{int(time.time())}"
+            )
+            self.active_run_id = exp_id
+
+        split = build_compositional_stories_split(seed=seed, n_docs=450)
+        cfg = GeneralizationConfig(
+            experiment_id=exp_id,
+            vocab_size=384,
+            n_layers=n_layers,
+            n_heads=n_heads,
+            d_model=d_model,
+            seq_len=seq_len,
+            batch_size=batch_size,
+            steps=steps,
+            lr=lr,
+            min_lr=lr * 0.1,
+            warmup_steps=max(2, steps // 10),
+            weight_decay=weight_decay,
+            dropout=dropout,
+            eval_interval=max(10, steps // 6),
+            early_stopping_patience=patience,
+            seed=seed,
+            max_train_docs=max_train_docs,
+        )
+
+        def _worker() -> None:
+            try:
+                run_generalization_experiment(
+                    cfg,
+                    split=split,
+                    checkpoint_dir=self.checkpoints_dir / exp_id,
+                    registry=self.registry,
+                    report_dir=self.runs_dir / exp_id,
+                )
+            finally:
+                with self._train_lock:
+                    self.active_run_id = None
+
+        thread = threading.Thread(target=_worker, daemon=True, name=f"eval-{exp_id}")
+        thread.start()
+        return exp_id
 
     def list_runs(self) -> list[dict[str, Any]]:
         runs: list[dict[str, Any]] = []
@@ -225,6 +461,12 @@ def make_handler(state: ObservatoryState) -> type[BaseHTTPRequestHandler]:
             if path == "/api/runs":
                 self._send_json(HTTPStatus.OK, {"runs": state.list_runs()})
                 return
+            if path == "/api/checkpoints":
+                self._send_json(HTTPStatus.OK, {"checkpoints": state.list_checkpoints()})
+                return
+            if path == "/api/experiments":
+                self._send_json(HTTPStatus.OK, state.list_experiments())
+                return
             if path.startswith("/api/runs/") and path.endswith("/events"):
                 parts = path.strip("/").split("/")
                 if len(parts) == 4 and parts[0] == "api" and parts[1] == "runs" and parts[3] == "events":
@@ -242,7 +484,13 @@ def make_handler(state: ObservatoryState) -> type[BaseHTTPRequestHandler]:
 
         def do_POST(self) -> None:  # noqa: N802
             parsed = urlparse(self.path)
-            if parsed.path not in ("/api/train", "/api/train-transformer"):
+            if parsed.path not in (
+                "/api/train",
+                "/api/train-transformer",
+                "/api/train-generalization",
+                "/api/evaluate",
+                "/api/generate",
+            ):
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": "Unknown POST endpoint"})
                 return
 
@@ -252,12 +500,25 @@ def make_handler(state: ObservatoryState) -> type[BaseHTTPRequestHandler]:
                 payload = json.loads(raw.decode("utf-8"))
                 if not isinstance(payload, dict):
                     raise ValueError("JSON body must be an object")
+                if parsed.path == "/api/evaluate":
+                    result = state.evaluate_checkpoint_payload(payload)
+                    self._send_json(HTTPStatus.OK, result)
+                    return
+                if parsed.path == "/api/generate":
+                    result = state.generate_text_payload(payload)
+                    self._send_json(HTTPStatus.OK, result)
+                    return
                 if parsed.path == "/api/train":
                     run_id = state.start_training_run(payload)
-                else:
+                elif parsed.path == "/api/train-transformer":
                     run_id = state.start_transformer_run(payload)
+                else:
+                    run_id = state.start_generalization_run(payload)
             except RuntimeError as exc:
                 self._send_json(HTTPStatus.CONFLICT, {"error": str(exc)})
+                return
+            except FileNotFoundError as exc:
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": str(exc)})
                 return
             except ValueError as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
@@ -298,8 +559,9 @@ def create_observatory_server(
     host: str = "127.0.0.1",
     port: int = 8420,
     runs_dir: Path | None = None,
+    checkpoints_dir: Path | None = None,
 ) -> tuple[ThreadingHTTPServer, ObservatoryState]:
     """Create a configured HTTP/SSE server bound to ``host:port``."""
-    state = ObservatoryState(repo_root=repo_root, runs_dir=runs_dir)
+    state = ObservatoryState(repo_root=repo_root, runs_dir=runs_dir, checkpoints_dir=checkpoints_dir)
     server = ThreadingHTTPServer((host, port), make_handler(state))
     return server, state

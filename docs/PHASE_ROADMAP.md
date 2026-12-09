@@ -11,8 +11,8 @@ Project Genesis advances in small, independently verifiable milestones. **Do not
 | **0** | Research, Audit & Blueprint | Foundation | ThinkPad T420 CPU | **Complete** |
 | **1** | Gate-0 Check & Microscope Foundations | 1. Initialization | ThinkPad T420 CPU | **Core Complete (Gate 0 PyTorch Deferred)** |
 | **2** | Custom Tokenizer & Micro-Transformer | 2. Observation / 3. Language | ThinkPad T420 CPU (Pure NumPy) | **Complete** |
-| **3** | Pretraining Engine & Scaled Baseline | 3. Language Acquisition | External GPU (with T420 code/eval) | Next Up |
-| **4** | Local Inference Engine & Chat Loop | 4. Interaction | ThinkPad T420 CPU (small ckpt) | Planned |
+| **3** | Evaluation, Generalization & Training Reliability | 3. Measurement & Reliability | ThinkPad T420 CPU (Pure NumPy) | **Complete** |
+| **4** | Local Inference Engine & Chat Loop | 4. Interaction | ThinkPad T420 CPU (small ckpt) | Next Up |
 | **5** | Persistent Memory & Hybrid Retrieval | 5. Memory | ThinkPad T420 CPU | Planned |
 | **6** | Supervised Fine-Tuning & Reasoning | 6. Reasoning | External GPU / LoRA on CPU (tiny) | Planned |
 | **7** | Personality Alignment & Novel Arch Tests | 7. Personality / Research | External GPU | Planned |
@@ -58,16 +58,17 @@ Project Genesis advances in small, independently verifiable milestones. **Do not
 
 ---
 
-## Phase 3: Pretraining Pipeline & Coherent Base Model *(External GPU Milestone)*
-- **Objective:** Scale training data pipeline and train a coherent small language model (`10M–50M` parameters) from random initialization.
-- **Tasks:**
-  1. Implement dataset curation, license verification, deduplication, and sharded binary token storage (`uint16`/`uint32` memmap shards) per [`DATASET_GOVERNANCE.md`](DATASET_GOVERNANCE.md).
-  2. Add mixed-precision (`bf16`/`fp16`) support and throughput profiling in the training engine for external GPUs.
-  3. Train a baseline `10M–30M` model on curated children's/simple English stories (e.g., TinyStories-style clean open corpus) + foundational language data, logging complete Architecture Mode telemetry.
-  4. Build `src/genesis/eval/` computing held-out validation loss, perplexity, and deterministic completion quality tests.
-- **Exit Gate:**
-  - Validation perplexity drops smoothly without NaN divergence.
-  - Model generates grammatically coherent short paragraphs from random initialization (verified via held-out prompts and deterministic checkpoints).
+## Phase 3: Model Evaluation, Generalization & Training Reliability *(Completed — Pure NumPy)*
+- **Objective:** Diagnose the Phase 2 `train` vs `validation` gap (`0.0725` vs `2.8665`), build deterministic leak-free evaluation and generation engines, verify atomic checkpoints + experiment registry, and extend the Observatory UI.
+- **Tasks Completed:**
+  1. Built [`src/genesis/evaluation/`](../src/genesis/evaluation/__init__.py) (`datasets.py`, `metrics.py`, `evaluator.py`) enforcing document-level splits *before* tokenization/windowing, leakage assertions, exact token accuracy/perplexity, `no_grad()` evaluation, and sequence-length analysis (see [`EVALUATION_METHODOLOGY.md`](EVALUATION_METHODOLOGY.md)).
+  2. Audited `phase2_nursery_baseline` and ran 18 controlled ablations + 4 scarce-data stress runs across duration, early stopping, learning rate, weight decay, batch size, depth, sequence length, dropout, and training size (see [`GENERALIZATION_EXPERIMENTS.md`](GENERALIZATION_EXPERIMENTS.md)).
+  3. Built [`src/genesis/generation/`](../src/genesis/generation/__init__.py) (`TextGenerator`, greedy/temperature/top-k decoding, EOS termination, token-level probability telemetry, CLI `genesis generate`, documented in [`GENERATION_ENGINE.md`](GENERATION_ENGINE.md)).
+  4. Upgraded atomic checkpoints (`src/genesis/engine/checkpoints.py`, `AdamW` moment persistence, SHA-256 verification) and reproducible [`ExperimentRegistry`](../src/genesis/evaluation/registry.py).
+  5. Extended `dashboard/` + `server.py` with **Evaluation & Generation Inspector** tabs preserving Microscope and Architecture modes.
+- **Exit Gate *(Passed)*:**
+  - All 40 automated pytest tests pass (`0` failures), including numerical masked-CE gradient checks, data-leakage detection, checkpoint resume bit-parity, and live HTTP API vs Python evaluator/generator parity.
+  - Note: Scaling beyond pure-NumPy T420 CPU bounds (`10M–50M` parameter pretraining on sharded memmap datasets / PyTorch Gate-0) remains queued when external compute or PyTorch authorization is approved.
 
 ---
 

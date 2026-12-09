@@ -106,3 +106,138 @@ def test_observatory_http_server_endpoints_and_live_run(tmp_path: Path) -> None:
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_observatory_phase3_evaluation_and_generation_api_accuracy(tmp_path: Path) -> None:
+    from genesis.evaluation import (
+        ExperimentRegistry,
+        GeneralizationConfig,
+        build_compositional_stories_split,
+        evaluate_model_on_split,
+        run_generalization_experiment,
+    )
+    from genesis.generation import GenerationConfig, TextGenerator
+    from genesis.models.transformer import DecoderOnlyTransformer
+    from genesis.tokenizer.bpe import ByteLevelBPETokenizer
+
+    repo_root = Path(__file__).resolve().parents[1]
+    runs_dir = tmp_path / "runs"
+    ckpts_dir = tmp_path / "ckpts"
+    registry = ExperimentRegistry(runs_dir / "registry.json")
+    split = build_compositional_stories_split(seed=13, n_docs=36)
+
+    exp_res = run_generalization_experiment(
+        GeneralizationConfig(
+            experiment_id="srv_eval_smoke",
+            vocab_size=300,
+            n_layers=1,
+            n_heads=2,
+            d_model=32,
+            seq_len=24,
+            batch_size=4,
+            steps=12,
+            eval_interval=6,
+            seed=13,
+        ),
+        split=split,
+        checkpoint_dir=ckpts_dir / "srv_eval_smoke",
+        registry=registry,
+        report_dir=runs_dir / "srv_eval_smoke",
+    )
+
+    server, state = create_observatory_server(
+        repo_root=repo_root,
+        host="127.0.0.1",
+        port=0,
+        runs_dir=runs_dir,
+        checkpoints_dir=ckpts_dir,
+    )
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{port}"
+
+    try:
+        with urllib.request.urlopen(f"{base}/") as resp:
+            html = resp.read().decode("utf-8")
+            assert "Eval &amp; Gen" in html
+            assert "Generation Inspector" in html
+
+        with urllib.request.urlopen(f"{base}/api/checkpoints") as resp:
+            ckpts = json.loads(resp.read().decode("utf-8"))["checkpoints"]
+            ids = {c["checkpoint_id"] for c in ckpts}
+            assert "srv_eval_smoke/best" in ids
+            assert "srv_eval_smoke/latest" in ids
+
+        with urllib.request.urlopen(f"{base}/api/experiments") as resp:
+            exps = json.loads(resp.read().decode("utf-8"))
+            assert len(exps["registry_experiments"]) == 1
+            assert exps["best_validation_checkpoint"]["experiment_id"] == "srv_eval_smoke"
+            assert exps["best_validation_checkpoint"]["val_loss"] == exp_res.final_val["loss"]
+
+        # Real /api/evaluate must match direct evaluate_model_on_split exactly!
+        eval_req = urllib.request.Request(
+            f"{base}/api/evaluate",
+            data=json.dumps(
+                {
+                    "checkpoint_id": "srv_eval_smoke/best",
+                    "corpus": "compositional",
+                    "n_docs": 36,
+                    "seed": 13,
+                }
+            ).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(eval_req) as resp:
+            api_eval = json.loads(resp.read().decode("utf-8"))
+
+        direct_model, _ = DecoderOnlyTransformer.load_checkpoint(ckpts_dir / "srv_eval_smoke" / "best")
+        direct_tok = ByteLevelBPETokenizer.load(ckpts_dir / "srv_eval_smoke" / "best" / "tokenizer.json")
+        direct_report = evaluate_model_on_split(direct_model, direct_tok, split, seed=13)
+        assert api_eval["splits"]["test"]["loss"] == direct_report.test_metrics.loss
+        assert api_eval["splits"]["test"]["token_accuracy"] == direct_report.test_metrics.token_accuracy
+        assert api_eval["gaps"]["train_val_loss_gap"] == direct_report.train_val_gap
+
+        # Real /api/generate must match direct TextGenerator exactly!
+        gen_req = urllib.request.Request(
+            f"{base}/api/generate",
+            data=json.dumps(
+                {
+                    "checkpoint_id": "srv_eval_smoke/best",
+                    "prompt": "<|bos|>the small cat",
+                    "max_new_tokens": 12,
+                    "temperature": 0.7,
+                    "top_k": 5,
+                    "seed": 99,
+                }
+            ).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(gen_req) as resp:
+            api_gen = json.loads(resp.read().decode("utf-8"))
+
+        direct_gen = TextGenerator.from_checkpoint(ckpts_dir / "srv_eval_smoke" / "best").generate(
+            "<|bos|>the small cat",
+            config=GenerationConfig(max_new_tokens=12, temperature=0.7, top_k=5, seed=99),
+        )
+        assert api_gen["full_text"] == direct_gen.full_text
+        assert api_gen["generated_ids"] == list(direct_gen.generated_ids)
+        assert len(api_gen["token_steps"]) == len(direct_gen.token_steps)
+
+        # Reject path traversal cleanly on checkpoint endpoints.
+        bad_req = urllib.request.Request(
+            f"{base}/api/generate",
+            data=json.dumps({"checkpoint_id": "../etc"}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            urllib.request.urlopen(bad_req)
+            raise AssertionError("Expected HTTPError for traversal checkpoint_id")
+        except urllib.error.HTTPError as err:
+            assert err.code == 400
+    finally:
+        server.shutdown()
+        server.server_close()

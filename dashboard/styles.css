@@ -63,7 +63,7 @@ body {
 
 .mode-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   border-bottom: 1px solid var(--border);
   gap: 4px;
 }
@@ -113,6 +113,7 @@ label {
 
 select,
 input[type="number"],
+input[type="text"],
 button {
   font-family: inherit;
   font-size: 13px;
@@ -122,7 +123,8 @@ button {
 }
 
 select,
-input[type="number"] {
+input[type="number"],
+input[type="text"] {
   width: 100%;
   background: var(--background);
   color: var(--text);
@@ -269,10 +271,84 @@ button:disabled {
 }
 
 #microscope-view,
-#architecture-view {
+#architecture-view,
+#evaluation-view {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kpi-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.kpi-value {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.three-col {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.token-chip-stream {
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.7;
+  min-height: 54px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  align-items: baseline;
+}
+
+.tok-chip {
+  display: inline-block;
+  padding: 1px 4px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.tok-chip.prompt-chip {
+  color: var(--text-muted);
+  border-style: dashed;
+  cursor: default;
+}
+
+.tok-chip.selected-chip {
+  border-color: var(--primary);
+  outline: 1px solid var(--primary);
 }
 
 .panel {
@@ -437,7 +513,8 @@ tr.active-row {
     border-bottom: 1px solid var(--border);
   }
   .arch-top-grid,
-  .bottom-grid {
+  .bottom-grid,
+  .kpi-grid {
     grid-template-columns: 1fr;
   }
 }

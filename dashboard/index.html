@@ -17,6 +17,7 @@
       <nav class="mode-tabs" aria-label="Visualization Mode">
         <button id="tab-microscope" type="button" class="mode-tab active">Microscope Mode</button>
         <button id="tab-architecture" type="button" class="mode-tab">Architecture Mode</button>
+        <button id="tab-evaluation" type="button" class="mode-tab">Eval &amp; Gen</button>
       </nav>
 
       <section class="sidebar-section">
@@ -142,6 +143,53 @@
         </div>
       </section>
 
+      <section id="evaluation-controls" class="sidebar-section hidden">
+        <h2>Evaluate Checkpoint</h2>
+        <label for="eval-ckpt-select">Saved Checkpoint</label>
+        <div class="inline-row">
+          <select id="eval-ckpt-select">
+            <option value="">-- Scanning checkpoints --</option>
+          </select>
+          <button id="refresh-ckpts-btn" type="button" class="btn-secondary">Refresh</button>
+        </div>
+
+        <label for="eval-corpus-select">Leak-Free Evaluation Split</label>
+        <select id="eval-corpus-select">
+          <option value="compositional">Compositional Stories (Disjoint Test)</option>
+          <option value="nursery">Nursery Disjoint Split</option>
+          <option value="patterns">Patterns Disjoint Split</option>
+        </select>
+
+        <button id="run-eval-btn" type="button" class="btn-primary">Run Deterministic Eval</button>
+        <p id="eval-status-msg" class="muted-note"></p>
+
+        <h2>Run Controlled Experiment</h2>
+        <form id="gen-exp-form">
+          <div class="two-col">
+            <div>
+              <label for="exp-steps-input">Steps</label>
+              <input id="exp-steps-input" name="steps" type="number" min="10" max="300" value="120">
+            </div>
+            <div>
+              <label for="exp-wd-input">Weight Decay</label>
+              <input id="exp-wd-input" name="weight_decay" type="number" step="0.01" min="0" max="1" value="0.01">
+            </div>
+          </div>
+          <div class="two-col">
+            <div>
+              <label for="exp-drop-input">Dropout</label>
+              <input id="exp-drop-input" name="dropout" type="number" step="0.05" min="0" max="0.5" value="0.0">
+            </div>
+            <div>
+              <label for="exp-patience-input">Early Stop</label>
+              <input id="exp-patience-input" name="early_stopping_patience" type="number" min="0" max="10" value="2">
+            </div>
+          </div>
+          <button id="start-exp-btn" type="submit" class="btn-secondary" style="width:100%;margin-top:8px;">Train &amp; Register Run</button>
+          <p id="exp-status-msg" class="muted-note"></p>
+        </form>
+      </section>
+
       <section class="sidebar-section inspector-section">
         <h2 id="inspector-title">Neuron Inspector</h2>
         <div id="inspector-body" class="inspector-body">
@@ -261,6 +309,131 @@
             </div>
             <div id="probe-gen-box" class="probe-gen-box">
               No probe generation recorded for this step.
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div id="evaluation-view" class="hidden">
+        <section class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Training Loss / Acc</span>
+            <span id="ev-train-kpi" class="kpi-value">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Validation Loss / Acc</span>
+            <span id="ev-val-kpi" class="kpi-value">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Test Loss / Perplexity</span>
+            <span id="ev-test-kpi" class="kpi-value">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Train → Val / Test Gap</span>
+            <span id="ev-gap-kpi" class="kpi-value">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Best Val Ckpt &amp; Early Stop</span>
+            <span id="ev-best-kpi" class="kpi-value">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Progress &amp; Test Acc</span>
+            <span id="ev-progress-kpi" class="kpi-value">--</span>
+          </div>
+        </section>
+
+        <section class="arch-top-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Generalization Curve (Train vs Validation Loss)</h2>
+              <span id="ev-curve-readout" class="mono-meta">Select an experiment or evaluate checkpoint</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="eval-curve-canvas"></canvas>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Performance Across Sequence Lengths</h2>
+              <span id="seq-len-readout" class="mono-meta">Context L = 4 .. max_seq_len</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="seq-len-canvas"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <section class="bottom-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Evaluation Checkpoints &amp; Experiment Registry</h2>
+              <span id="best-reg-badge" class="mono-meta"></span>
+            </div>
+            <div class="table-wrap">
+              <table id="eval-experiments-table">
+                <thead>
+                  <tr>
+                    <th>Experiment</th>
+                    <th>Steps (Best)</th>
+                    <th>Train</th>
+                    <th>Val</th>
+                    <th>Test (PPL)</th>
+                    <th>Test Acc</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td colspan="7" class="empty-cell">Loading recorded experiments...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Generation Inspector (Local Weights Only)</h2>
+              <span id="gen-speed-readout" class="mono-meta">No external APIs</span>
+            </div>
+            <form id="generation-form" class="gen-form">
+              <div class="two-col">
+                <div>
+                  <label for="gen-ckpt-select">Checkpoint</label>
+                  <select id="gen-ckpt-select">
+                    <option value="">-- Select checkpoint --</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="gen-prompt-input">Prompt</label>
+                  <input id="gen-prompt-input" type="text" value="&lt;|bos|&gt;the young owl">
+                </div>
+              </div>
+              <div class="three-col">
+                <div>
+                  <label for="gen-temp-input">Temperature</label>
+                  <input id="gen-temp-input" type="number" step="0.1" min="0" max="2.5" value="0.7">
+                </div>
+                <div>
+                  <label for="gen-topk-input">Top-k (0=off)</label>
+                  <input id="gen-topk-input" type="number" min="0" max="100" value="5">
+                </div>
+                <div>
+                  <label for="gen-maxtok-input">Max Tokens</label>
+                  <input id="gen-maxtok-input" type="number" min="1" max="80" value="36">
+                </div>
+              </div>
+              <div class="inline-row" style="margin-top:6px;">
+                <input id="gen-seed-input" type="number" min="0" max="999999" value="42" aria-label="Seed" style="width:90px;">
+                <button id="gen-submit-btn" type="submit" class="btn-primary" style="margin-top:0;">Generate Text</button>
+              </div>
+            </form>
+            <div id="gen-output-tokens" class="token-chip-stream">
+              Select a trained checkpoint and click Generate Text.
+            </div>
+            <div id="gen-token-probs-box" class="inspector-body" style="max-height:140px;">
+              Click any generated token to inspect top-k next-token probabilities and Shannon entropy.
             </div>
           </div>
         </section>

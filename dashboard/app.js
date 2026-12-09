@@ -2,7 +2,7 @@
   "use strict";
 
   const state = {
-    uiMode: "microscope", // "microscope" or "architecture"
+    uiMode: "microscope", // "microscope", "architecture", or "evaluation"
     events: [],
     currentIndex: 0,
     activeRunId: null,
@@ -14,6 +14,12 @@
     selectedHeadIdx: 0,
     renderedBlocks: [],
     attnGridRect: null,
+    checkpoints: [],
+    experimentsData: null,
+    selectedEvalExperiment: null,
+    latestEvalReport: null,
+    latestGeneration: null,
+    selectedGenStepIdx: 0,
     playing: false,
     playTimer: null,
     sse: null,
@@ -22,10 +28,44 @@
   const el = {
     tabMicro: document.getElementById("tab-microscope"),
     tabArch: document.getElementById("tab-architecture"),
+    tabEval: document.getElementById("tab-evaluation"),
     microControls: document.getElementById("microscope-controls"),
     archControls: document.getElementById("architecture-controls"),
+    evalControls: document.getElementById("evaluation-controls"),
     microView: document.getElementById("microscope-view"),
     archView: document.getElementById("architecture-view"),
+    evalView: document.getElementById("evaluation-view"),
+    evalCkptSelect: document.getElementById("eval-ckpt-select"),
+    refreshCkptsBtn: document.getElementById("refresh-ckpts-btn"),
+    evalCorpusSelect: document.getElementById("eval-corpus-select"),
+    runEvalBtn: document.getElementById("run-eval-btn"),
+    evalStatusMsg: document.getElementById("eval-status-msg"),
+    genExpForm: document.getElementById("gen-exp-form"),
+    startExpBtn: document.getElementById("start-exp-btn"),
+    expStatusMsg: document.getElementById("exp-status-msg"),
+    evTrainKpi: document.getElementById("ev-train-kpi"),
+    evValKpi: document.getElementById("ev-val-kpi"),
+    evTestKpi: document.getElementById("ev-test-kpi"),
+    evGapKpi: document.getElementById("ev-gap-kpi"),
+    evBestKpi: document.getElementById("ev-best-kpi"),
+    evProgressKpi: document.getElementById("ev-progress-kpi"),
+    evCurveReadout: document.getElementById("ev-curve-readout"),
+    seqLenReadout: document.getElementById("seq-len-readout"),
+    evalCurveCanvas: document.getElementById("eval-curve-canvas"),
+    seqLenCanvas: document.getElementById("seq-len-canvas"),
+    bestRegBadge: document.getElementById("best-reg-badge"),
+    evalExpTableBody: document.querySelector("#eval-experiments-table tbody"),
+    generationForm: document.getElementById("generation-form"),
+    genCkptSelect: document.getElementById("gen-ckpt-select"),
+    genPromptInput: document.getElementById("gen-prompt-input"),
+    genTempInput: document.getElementById("gen-temp-input"),
+    genTopkInput: document.getElementById("gen-topk-input"),
+    genMaxTokInput: document.getElementById("gen-maxtok-input"),
+    genSeedInput: document.getElementById("gen-seed-input"),
+    genSubmitBtn: document.getElementById("gen-submit-btn"),
+    genSpeedReadout: document.getElementById("gen-speed-readout"),
+    genOutputTokens: document.getElementById("gen-output-tokens"),
+    genTokenProbsBox: document.getElementById("gen-token-probs-box"),
     runSelect: document.getElementById("run-select"),
     refreshRunsBtn: document.getElementById("refresh-runs-btn"),
     trainForm: document.getElementById("train-form"),
@@ -92,13 +132,27 @@
   function switchUiMode(mode) {
     state.uiMode = mode;
     const isArch = mode === "architecture";
-    el.tabMicro.classList.toggle("active", !isArch);
+    const isEval = mode === "evaluation";
+    const isMicro = !isArch && !isEval;
+
+    el.tabMicro.classList.toggle("active", isMicro);
     el.tabArch.classList.toggle("active", isArch);
-    el.microControls.classList.toggle("hidden", isArch);
+    el.tabEval.classList.toggle("active", isEval);
+
+    el.microControls.classList.toggle("hidden", !isMicro);
     el.archControls.classList.toggle("hidden", !isArch);
-    el.microView.classList.toggle("hidden", isArch);
+    el.evalControls.classList.toggle("hidden", !isEval);
+
+    el.microView.classList.toggle("hidden", !isMicro);
     el.archView.classList.toggle("hidden", !isArch);
-    el.inspectorTitle.textContent = isArch ? "Block & Layer Telemetry" : "Neuron Inspector";
+    el.evalView.classList.toggle("hidden", !isEval);
+
+    if (isEval) {
+      el.inspectorTitle.textContent = "Dataset & Provenance";
+      refreshEvaluationWorkspace();
+    } else {
+      el.inspectorTitle.textContent = isArch ? "Block & Layer Telemetry" : "Neuron Inspector";
+    }
     renderCurrentStep();
   }
 
@@ -856,11 +910,410 @@
       renderArchLossChart();
       renderWeightHistogramAndGeneration(event);
       renderArchInspector(event);
+    } else if (state.uiMode === "evaluation") {
+      renderEvaluationWorkspace();
     } else {
       renderMicroscopeGraph(event);
       renderMicroLossChart();
       renderPredictionsTable(event);
       renderMicroInspector(event);
+    }
+  }
+
+  // ==================== EVALUATION & GENERATION WORKSPACE (PHASE 3) ====================
+
+  function _normalizeExperimentEntry(raw, sourceKind) {
+    if (sourceKind === "registry") {
+      const m = raw.evaluation_metrics || {};
+      const tr = m.final_train || {};
+      const va = m.final_validation || {};
+      const te = m.final_test || {};
+      const gaps = m.gaps || {};
+      return {
+        experiment_id: raw.experiment_id,
+        source: "registry",
+        steps_completed: raw.training_steps,
+        best_val_step: raw.best_val_step,
+        best_val_loss: raw.best_val_loss,
+        early_stopped: Boolean(raw.early_stopped),
+        train_loss: tr.loss ?? raw.train_loss,
+        train_acc: tr.token_accuracy,
+        val_loss: va.loss ?? raw.val_loss,
+        val_acc: va.token_accuracy,
+        test_loss: te.loss,
+        test_ppl: te.perplexity,
+        test_acc: te.token_accuracy,
+        train_val_gap: gaps.train_val_gap_final ?? ((va.loss ?? 0) - (tr.loss ?? 0)),
+        train_test_gap: gaps.train_test_gap_final ?? ((te.loss ?? 0) - (tr.loss ?? 0)),
+        seq_len_analysis: m.sequence_length_analysis || [],
+        eval_curve: m.eval_curve || [],
+        dataset_id: raw.dataset_id,
+        dataset_hash: raw.dataset_hash,
+        checkpoint_ref: raw.checkpoint_ref,
+        elapsed_sec: raw.training_duration_sec,
+        peak_traced_mib: m.peak_traced_mib,
+        parameter_count: (raw.model_config || {}).parameter_count,
+      };
+    }
+    const cfg = raw.config || {};
+    const tr = raw.final_train || {};
+    const va = raw.final_val || {};
+    const te = raw.final_test || {};
+    return {
+      experiment_id: cfg.experiment_id,
+      source: "benchmark",
+      steps_completed: raw.steps_completed,
+      best_val_step: raw.best_val_step,
+      best_val_loss: raw.best_val_loss,
+      early_stopped: Boolean(raw.early_stopped),
+      train_loss: tr.loss,
+      train_acc: tr.token_accuracy,
+      val_loss: va.loss,
+      val_acc: va.token_accuracy,
+      test_loss: te.loss,
+      test_ppl: te.perplexity,
+      test_acc: te.token_accuracy,
+      train_val_gap: raw.train_val_gap_final,
+      train_test_gap: raw.train_test_gap_final,
+      seq_len_analysis: raw.sequence_length_analysis || [],
+      eval_curve: raw.eval_curve || [],
+      dataset_id: (raw.dataset || {}).dataset_id,
+      dataset_hash: ((raw.dataset || {}).hashes || {}).dataset_sha256,
+      checkpoint_ref: "",
+      elapsed_sec: raw.elapsed_sec,
+      peak_traced_mib: raw.peak_traced_mib,
+      parameter_count: raw.parameter_count,
+    };
+  }
+
+  async function refreshEvaluationWorkspace() {
+    try {
+      const [ckRes, expRes] = await Promise.all([
+        fetch("/api/checkpoints"),
+        fetch("/api/experiments"),
+      ]);
+      if (ckRes.ok) {
+        const ckData = await ckRes.json();
+        state.checkpoints = ckData.checkpoints || [];
+        populateCheckpointSelectors();
+      }
+      if (expRes.ok) {
+        state.experimentsData = await expRes.json();
+        if (!state.selectedEvalExperiment) {
+          const allExps = getCombinedExperiments();
+          if (allExps.length > 0) {
+            state.selectedEvalExperiment = allExps[0];
+          }
+        }
+      }
+    } catch (_err) {
+      // Leave clean empty state on transient errors.
+    }
+    renderEvaluationWorkspace();
+  }
+
+  function populateCheckpointSelectors() {
+    const prevEval = el.evalCkptSelect.value;
+    const prevGen = el.genCkptSelect.value;
+    const opts = state.checkpoints.map((c) => {
+      const tag = c.is_best_val ? " [best]" : "";
+      const valTxt = c.val_loss !== null && c.val_loss !== undefined ? ` val=${Number(c.val_loss).toFixed(3)}` : "";
+      return {
+        value: c.checkpoint_id,
+        label: `${c.checkpoint_id}${tag} (step=${c.step}${valTxt})`,
+      };
+    });
+
+    [el.evalCkptSelect, el.genCkptSelect].forEach((sel, idx) => {
+      sel.innerHTML = opts.length === 0 ? '<option value="">-- No checkpoints found --</option>' : "";
+      opts.forEach((o) => {
+        const opt = document.createElement("option");
+        opt.value = o.value;
+        opt.textContent = o.label;
+        sel.appendChild(opt);
+      });
+      const prev = idx === 0 ? prevEval : prevGen;
+      if (prev && opts.some((o) => o.value === prev)) {
+        sel.value = prev;
+      } else {
+        const bestOpt = opts.find((o) => o.value.endsWith("/best")) || opts[0];
+        if (bestOpt) sel.value = bestOpt.value;
+      }
+    });
+  }
+
+  function getCombinedExperiments() {
+    if (!state.experimentsData) return [];
+    const reg = (state.experimentsData.registry_experiments || []).map((r) =>
+      _normalizeExperimentEntry(r, "registry")
+    );
+    const bench = (state.experimentsData.documented_benchmark_runs || []).map((r) =>
+      _normalizeExperimentEntry(r, "benchmark")
+    );
+    return reg.concat(bench);
+  }
+
+  function renderEvaluationWorkspace() {
+    const allExps = getCombinedExperiments();
+    const report = state.latestEvalReport;
+    const selected = state.selectedEvalExperiment || allExps[0] || null;
+
+    if (report) {
+      const s = report.splits;
+      el.evTrainKpi.textContent = `${s.train.loss.toFixed(4)} (${(s.train.token_accuracy * 100).toFixed(1)}%)`;
+      el.evValKpi.textContent = `${s.validation.loss.toFixed(4)} (${(s.validation.token_accuracy * 100).toFixed(1)}%)`;
+      el.evTestKpi.textContent = `${s.test.loss.toFixed(4)} · PPL ${s.test.perplexity.toFixed(2)}`;
+      el.evGapKpi.textContent = `val ${report.gaps.train_val_loss_gap >= 0 ? "+" : ""}${report.gaps.train_val_loss_gap.toFixed(4)} · test ${report.gaps.train_test_loss_gap >= 0 ? "+" : ""}${report.gaps.train_test_loss_gap.toFixed(4)}`;
+      el.evBestKpi.textContent = `eval checkpoint: ${report.checkpoint_id}`;
+      el.evProgressKpi.textContent = `test acc ${(s.test.token_accuracy * 100).toFixed(1)}% · ${s.test.num_tokens} tok`;
+      el.inspectorBody.textContent =
+        `checkpoint=${report.checkpoint_id}\n` +
+        `dataset=${report.dataset.dataset_id}\n` +
+        `leak_free=${report.dataset_stats.leak_free}\n` +
+        `active_vocab=${report.dataset_stats.train_unique_tokens}/${report.dataset_stats.vocab_size}\n` +
+        `oots_test=${s.test.oots_token_count}\n` +
+        `notes=${(report.diagnosis_notes || []).join("; ") || "clean fit"}`;
+      renderSeqLenChart(report.sequence_length_analysis || []);
+    } else if (selected) {
+      el.evTrainKpi.textContent =
+        selected.train_loss !== undefined ? `${selected.train_loss.toFixed(4)} (${((selected.train_acc || 0) * 100).toFixed(1)}%)` : "--";
+      el.evValKpi.textContent =
+        selected.val_loss !== undefined ? `${selected.val_loss.toFixed(4)} (${((selected.val_acc || 0) * 100).toFixed(1)}%)` : "--";
+      el.evTestKpi.textContent =
+        selected.test_loss !== undefined ? `${selected.test_loss.toFixed(4)} · PPL ${(selected.test_ppl || 0).toFixed(2)}` : "--";
+      el.evGapKpi.textContent =
+        selected.train_val_gap !== undefined
+          ? `val ${selected.train_val_gap >= 0 ? "+" : ""}${selected.train_val_gap.toFixed(4)} · test ${(selected.train_test_gap || 0) >= 0 ? "+" : ""}${(selected.train_test_gap || 0).toFixed(4)}`
+          : "--";
+      el.evBestKpi.textContent = `step=${selected.best_val_step} (${Number(selected.best_val_loss || 0).toFixed(4)}) · ES=${selected.early_stopped ? "YES" : "NO"}`;
+      el.evProgressKpi.textContent = `${selected.steps_completed} steps · ${((selected.test_acc || 0) * 100).toFixed(1)}% test acc`;
+      el.inspectorBody.textContent =
+        `experiment=${selected.experiment_id}\n` +
+        `source=${selected.source}\n` +
+        `dataset=${selected.dataset_id || "unknown"}\n` +
+        `hash=${(selected.dataset_hash || "").slice(0, 16)}...\n` +
+        `params=${selected.parameter_count || "?"}\n` +
+        `time=${selected.elapsed_sec || "?"}s · mem=${selected.peak_traced_mib || "?"} MiB`;
+      renderSeqLenChart(selected.seq_len_analysis || []);
+    } else {
+      el.inspectorBody.textContent = "No evaluation or registered experiment loaded yet.";
+      renderSeqLenChart([]);
+    }
+
+    renderEvalCurveChart(selected ? selected.eval_curve || [] : [], selected ? selected.best_val_step : null);
+    renderExperimentsTable(allExps, selected);
+  }
+
+  function renderEvalCurveChart(curve, bestStep) {
+    const { ctx, width, height } = resizeCanvas(el.evalCurveCanvas);
+    ctx.clearRect(0, 0, width, height);
+    if (!curve || curve.length === 0) {
+      ctx.fillStyle = "#8b949e";
+      ctx.font = "12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Select an experiment row below to view train vs validation loss trajectory.", width / 2, height / 2);
+      return;
+    }
+
+    const padL = 46;
+    const padR = 16;
+    const padT = 18;
+    const padB = 26;
+    const plotW = Math.max(40, width - padL - padR);
+    const plotH = Math.max(40, height - padT - padB);
+    const losses = curve.flatMap((pt) => [pt.train_loss, pt.val_loss]).filter((v) => v !== null && v !== undefined);
+    const minL = Math.max(0, Math.min(...losses) * 0.92);
+    const maxL = Math.max(minL + 0.1, Math.max(...losses) * 1.05);
+    const maxS = Math.max(1, curve[curve.length - 1].step);
+    const xFor = (s) => padL + (s / maxS) * plotW;
+    const yFor = (v) => padT + (1 - (v - minL) / (maxL - minL)) * plotH;
+
+    ctx.strokeStyle = "#21262d";
+    ctx.lineWidth = 1;
+    for (let g = 0; g <= 4; g += 1) {
+      const y = padT + (g / 4) * plotH;
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(padL + plotW, y);
+      ctx.stroke();
+    }
+
+    if (bestStep !== null && bestStep !== undefined) {
+      const bx = xFor(bestStep);
+      ctx.save();
+      ctx.strokeStyle = "#3fb950";
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(bx, padT);
+      ctx.lineTo(bx, padT + plotH);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Train loss solid
+    ctx.beginPath();
+    curve.forEach((pt, idx) => {
+      const px = xFor(pt.step);
+      const py = yFor(pt.train_loss);
+      if (idx === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.strokeStyle = "#58a6ff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Val loss dashed
+    ctx.save();
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    curve.forEach((pt, idx) => {
+      const px = xFor(pt.step);
+      const py = yFor(pt.val_loss);
+      if (idx === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.strokeStyle = "#f78166";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = "#8b949e";
+    ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.textAlign = "right";
+    ctx.fillText(maxL.toFixed(2), padL - 6, padT + 8);
+    ctx.fillText(minL.toFixed(2), padL - 6, padT + plotH);
+    ctx.textAlign = "left";
+    ctx.fillText("Train (blue) vs Val (coral) · Best ckpt (green)", padL, height - 6);
+    const last = curve[curve.length - 1];
+    el.evCurveReadout.textContent = `step ${last.step}: train=${last.train_loss.toFixed(4)} val=${last.val_loss.toFixed(4)}`;
+  }
+
+  function renderSeqLenChart(rows) {
+    const { ctx, width, height } = resizeCanvas(el.seqLenCanvas);
+    ctx.clearRect(0, 0, width, height);
+    if (!rows || rows.length === 0) {
+      ctx.fillStyle = "#8b949e";
+      ctx.font = "12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("No sequence-length breakdown available yet.", width / 2, height / 2);
+      return;
+    }
+
+    const padL = 44;
+    const padR = 16;
+    const padT = 20;
+    const padB = 28;
+    const plotW = Math.max(40, width - padL - padR);
+    const plotH = Math.max(40, height - padT - padB);
+    const maxLoss = Math.max(0.5, ...rows.map((r) => r.loss)) * 1.15;
+    const slotW = plotW / rows.length;
+    const barW = Math.min(44, slotW * 0.58);
+
+    rows.forEach((row, idx) => {
+      const barH = (row.loss / maxLoss) * plotH;
+      const cx = padL + idx * slotW + slotW / 2;
+      const bx = cx - barW / 2;
+      const by = padT + plotH - barH;
+      ctx.fillStyle = "rgba(88, 166, 255, 0.78)";
+      ctx.fillRect(bx, by, barW, barH);
+
+      ctx.fillStyle = "#c9d1d9";
+      ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(row.loss.toFixed(2), cx, Math.max(padT + 10, by - 4));
+      ctx.fillStyle = "#8b949e";
+      ctx.fillText(`L=${row.context_length}`, cx, height - 12);
+      ctx.fillText(`${(row.token_accuracy * 100).toFixed(0)}%`, cx, height - 2);
+    });
+
+    const first = rows[0];
+    const last = rows[rows.length - 1];
+    el.seqLenReadout.textContent = `L=${first.context_length}: ${first.loss.toFixed(3)} -> L=${last.context_length}: ${last.loss.toFixed(3)} (${(last.token_accuracy * 100).toFixed(1)}% acc)`;
+  }
+
+  function renderExperimentsTable(allExps, selected) {
+    el.evalExpTableBody.innerHTML = "";
+    if (!allExps || allExps.length === 0) {
+      el.evalExpTableBody.innerHTML = '<tr><td colspan="7" class="empty-cell">No recorded experiments found.</td></tr>';
+      return;
+    }
+
+    const bestOverall = allExps.reduce(
+      (best, cur) => (Number(cur.best_val_loss || 1e9) < Number(best.best_val_loss || 1e9) ? cur : best),
+      allExps[0]
+    );
+    el.bestRegBadge.textContent = `Best Val: ${bestOverall.experiment_id} (${Number(bestOverall.best_val_loss || 0).toFixed(4)})`;
+
+    allExps.forEach((exp) => {
+      const tr = document.createElement("tr");
+      tr.style.cursor = "pointer";
+      if (selected && exp.experiment_id === selected.experiment_id && exp.source === selected.source) {
+        tr.classList.add("active-row");
+      }
+      const isBest = exp.experiment_id === bestOverall.experiment_id;
+      const statusTxt = `${exp.early_stopped ? "EARLY STOP" : exp.source}${isBest ? " · ★BEST" : ""}`;
+      tr.innerHTML = `
+        <td>${exp.experiment_id}</td>
+        <td>${exp.steps_completed} (${exp.best_val_step})</td>
+        <td>${Number(exp.train_loss || 0).toFixed(4)}</td>
+        <td>${Number(exp.val_loss || 0).toFixed(4)}</td>
+        <td>${Number(exp.test_loss || 0).toFixed(4)} (${Number(exp.test_ppl || 0).toFixed(2)})</td>
+        <td>${((exp.test_acc || 0) * 100).toFixed(1)}%</td>
+        <td>${statusTxt}</td>
+      `;
+      tr.addEventListener("click", () => {
+        state.selectedEvalExperiment = exp;
+        state.latestEvalReport = null;
+        renderEvaluationWorkspace();
+      });
+      el.evalExpTableBody.appendChild(tr);
+    });
+  }
+
+  function renderGenerationOutput() {
+    const gen = state.latestGeneration;
+    el.genOutputTokens.innerHTML = "";
+    if (!gen) {
+      el.genOutputTokens.textContent = "Select a trained checkpoint and click Generate Text.";
+      el.genTokenProbsBox.textContent =
+        "Click any generated token to inspect top-k next-token probabilities and Shannon entropy.";
+      return;
+    }
+
+    el.genSpeedReadout.textContent = `${gen.tokens_generated} tok · ${gen.stop_reason} · ${gen.tokens_per_sec} tok/s`;
+
+    const promptSpan = document.createElement("span");
+    promptSpan.className = "tok-chip prompt-chip";
+    promptSpan.textContent = gen.prompt;
+    el.genOutputTokens.appendChild(promptSpan);
+
+    (gen.token_steps || []).forEach((st, idx) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "tok-chip";
+      if (idx === state.selectedGenStepIdx) chip.classList.add("selected-chip");
+      const alpha = Math.max(0.1, Math.min(0.45, st.probability * 0.45));
+      chip.style.background = `rgba(88, 166, 255, ${alpha.toFixed(2)})`;
+      chip.textContent = st.token_text.replace(/\n/g, "\\n");
+      chip.title = `p=${(st.probability * 100).toFixed(1)}% · H=${st.entropy.toFixed(2)}`;
+      chip.addEventListener("click", () => {
+        state.selectedGenStepIdx = idx;
+        renderGenerationOutput();
+      });
+      el.genOutputTokens.appendChild(chip);
+    });
+
+    const curStep = (gen.token_steps || [])[state.selectedGenStepIdx];
+    if (curStep) {
+      const lines = [
+        `step=${curStep.step_index} token=${JSON.stringify(curStep.token_text)} (id=${curStep.token_id})`,
+        `sampling_prob=${(curStep.probability * 100).toFixed(2)}% · raw_prob=${(curStep.raw_probability * 100).toFixed(2)}% · entropy=${curStep.entropy.toFixed(4)} nats`,
+        "Top candidates:",
+        ...(curStep.top_candidates || []).map(
+          (c, i) => `  ${i + 1}. ${JSON.stringify(c.token)} (id=${c.token_id}) p=${(c.prob * 100).toFixed(2)}% logit=${c.logit.toFixed(2)}`
+        ),
+      ];
+      el.genTokenProbsBox.textContent = lines.join("\n");
     }
   }
 
@@ -973,6 +1426,118 @@
 
   el.tabMicro.addEventListener("click", () => switchUiMode("microscope"));
   el.tabArch.addEventListener("click", () => switchUiMode("architecture"));
+  el.tabEval.addEventListener("click", () => switchUiMode("evaluation"));
+  el.refreshCkptsBtn.addEventListener("click", () => refreshEvaluationWorkspace());
+  el.runEvalBtn.addEventListener("click", async () => {
+    const checkpointId = el.evalCkptSelect.value;
+    if (!checkpointId) {
+      el.evalStatusMsg.textContent = "Select a checkpoint first.";
+      return;
+    }
+    el.runEvalBtn.disabled = true;
+    el.evalStatusMsg.textContent = "Running deterministic leak-free eval...";
+    try {
+      const res = await fetch("/api/evaluate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          checkpoint_id: checkpointId,
+          corpus: el.evalCorpusSelect.value,
+          seed: 42,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        el.evalStatusMsg.textContent = data.error || "Evaluation failed.";
+      } else {
+        state.latestEvalReport = data;
+        el.evalStatusMsg.textContent = `Eval OK: test_loss=${data.splits.test.loss.toFixed(4)} PPL=${data.splits.test.perplexity.toFixed(2)}`;
+        renderEvaluationWorkspace();
+      }
+    } catch (err) {
+      el.evalStatusMsg.textContent = `Network error: ${err.message}`;
+    } finally {
+      el.runEvalBtn.disabled = false;
+    }
+  });
+
+  el.genExpForm.addEventListener("submit", async (evt) => {
+    evt.preventDefault();
+    el.startExpBtn.disabled = true;
+    el.expStatusMsg.textContent = "Running controlled Phase 3 training + eval...";
+    const form = new FormData(el.genExpForm);
+    try {
+      const res = await fetch("/api/train-generalization", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          steps: Number(form.get("steps")),
+          weight_decay: Number(form.get("weight_decay")),
+          dropout: Number(form.get("dropout")),
+          early_stopping_patience: Number(form.get("early_stopping_patience")),
+          seed: 42,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        el.expStatusMsg.textContent = data.error || "Failed to start experiment.";
+      } else {
+        el.expStatusMsg.textContent = `Running ${data.run_id}... refresh checkpoints when done.`;
+        const pollDone = setInterval(async () => {
+          const hRes = await fetch("/api/health");
+          if (hRes.ok) {
+            const h = await hRes.json();
+            if (!h.active_run_id) {
+              clearInterval(pollDone);
+              el.expStatusMsg.textContent = `Completed ${data.run_id} (best + latest saved).`;
+              refreshEvaluationWorkspace();
+            }
+          }
+        }, 1200);
+      }
+    } catch (err) {
+      el.expStatusMsg.textContent = `Network error: ${err.message}`;
+    } finally {
+      el.startExpBtn.disabled = false;
+    }
+  });
+
+  el.generationForm.addEventListener("submit", async (evt) => {
+    evt.preventDefault();
+    const checkpointId = el.genCkptSelect.value;
+    if (!checkpointId) {
+      el.genSpeedReadout.textContent = "Select a checkpoint first.";
+      return;
+    }
+    el.genSubmitBtn.disabled = true;
+    el.genSpeedReadout.textContent = "Decoding locally...";
+    try {
+      const res = await fetch("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          checkpoint_id: checkpointId,
+          prompt: el.genPromptInput.value,
+          temperature: Number(el.genTempInput.value),
+          top_k: Number(el.genTopkInput.value),
+          max_new_tokens: Number(el.genMaxTokInput.value),
+          seed: Number(el.genSeedInput.value),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        el.genSpeedReadout.textContent = data.error || "Generation failed.";
+      } else {
+        state.latestGeneration = data;
+        state.selectedGenStepIdx = 0;
+        renderGenerationOutput();
+      }
+    } catch (err) {
+      el.genSpeedReadout.textContent = `Network error: ${err.message}`;
+    } finally {
+      el.genSubmitBtn.disabled = false;
+    }
+  });
   el.refreshRunsBtn.addEventListener("click", () => refreshRuns());
   el.runSelect.addEventListener("change", () => loadRun(el.runSelect.value));
   el.overlaySelect.addEventListener("change", () => {

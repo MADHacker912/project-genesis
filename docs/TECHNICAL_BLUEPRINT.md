@@ -37,7 +37,7 @@ To learn, the network makes a prediction, measures how wrong it is using a **los
 
 **Engineering Plan:**
 - **Phase 1 Micro-Autograd Engine (`src/genesis/autograd/`):** Build a tiny scalar/NumPy reverse-mode automatic differentiation engine first so we can verify gradients mathematically using finite-difference numerical checks (`(f(x + eps) - f(x - eps)) / (2 * eps)`) and observe every single node in **Microscope Mode**.
-- **Phase 2+ PyTorch Tensor Primitives:** Once validated on local hardware, build clean PyTorch `nn.Module` layers manually (no `nn.Transformer` black-box wrappers—write `RMSNorm`, `RotaryEmbedding`, `CausalSelfAttention`, and `SwiGLU` explicitly).
+- **Phase 2+ Compute Strategy:** Phases 2 and 3 continue in pure NumPy on the local ThinkPad T420 (`RMSNorm`, `apply_rope`, `CausalSelfAttention`, `SwiGLU`, `no_grad()`, optional residual dropout, masked `cross_entropy`) while keeping PyTorch Gate 0 deferred until scaled multi-million-parameter pretraining is authorized.
 
 ---
 
@@ -80,19 +80,17 @@ For each block `l ∈ [0, L-1]` operating on hidden state `x ∈ ℝ^(B × T × 
 
 ---
 
-### 2.5 Training Engine & Reproducibility
-- **Optimization:** `AdamW` (Loshchilov & Hutter, 2017) with decoupled weight decay (never decaying 1D bias/norm parameters), global gradient norm clipping (`max_norm = 1.0`) to prevent exploding gradients, linear warmup followed by cosine decay learning rate schedule.
-- **Reproducibility Contract:** Every run writes a `manifest.json` containing: seed values, git SHA, config YAML, dataset SHA-256 checksums, hardware summary, and Python/PyTorch versions.
-- **Checkpoint Format:** Saves `model_state`, `optimizer_state`, `lr_scheduler_state`, `step`, `tokens_seen`, `rng_states`, and latest evaluation metrics. Uses atomic write-then-rename so crashes never corrupt checkpoints.
+### 2.5 Training Engine, Checkpoints & Reproducibility
+- **Optimization:** `AdamW` (Loshchilov & Hutter, 2017) with decoupled weight decay (never decaying 1D bias/norm parameters), global gradient norm clipping (`max_norm = 1.0`) to prevent exploding gradients, linear warmup followed by cosine decay learning rate schedule, masked cross-entropy (`ignore_index`), and optional early-stopping validation tracking.
+- **Reproducibility Contract:** Every registered run persists via [`ExperimentRegistry`](../src/genesis/evaluation/registry.py) and `manifest.json` storing seed values, git SHA, model/tokenizer/training configs, dataset ID + SHA-256 checksums, elapsed duration, and train/val/test evaluation metrics.
+- **Atomic Checkpoint Format ([`src/genesis/engine/checkpoints.py`](../src/genesis/engine/checkpoints.py)):** Atomically writes `weights.npz` (with SHA-256 verification digest), `config.json`, `tokenizer.json`, `optimizer_state.npz` + `optimizer_meta.json` (`AdamW` step `t` and moment buffers `m`, `v`), and `checkpoint_manifest.json` without `pickle`.
 
 ---
 
-### 2.6 Inference Engine (Phase 4)
-- **Two-Stage Execution:**
-  1. *Prefill:* Processes the user's prompt tokens in parallel and populates the **KV-Cache** (saving past Keys and Values so they aren't recomputed every step).
-  2. *Decode:* Generates one token at a time using cached Keys/Values plus the newly computed token's K/V.
-- **Sampling Controls:** Deterministic greedy decoding (`temperature = 0`), temperature scaling, Top-K filtering, Top-P (nucleus) sampling, repetition penalty, and explicit stop-token handling.
-- **CPU Viability:** Small models (`1M–30M` params) in `float32` or quantized int8 run interactively on the ThinkPad T420 CPU once trained!
+### 2.6 Evaluation & Autoregressive Generation (Phase 3 -> Phase 4 KV-Cache)
+- **Phase 3 Leak-Free Evaluation (`src/genesis/evaluation/`):** Splits documents before tokenization (`DatasetSplit`, `assert_no_data_leakage`), executes deterministically under `no_grad()` + `model.eval()`, and measures exact cross-entropy, perplexity, top-1/top-5 accuracy, entropy, out-of-training-support (OOTS) tokens, and sequence-length context curves.
+- **Phase 3 Autoregressive Generation (`src/genesis/generation/`):** `TextGenerator` decodes locally via `genesis generate --checkpoint <path>` supporting greedy (`T=0`), temperature scaling, Top-K filtering, EOS termination, seeded `PCG64` sampling, and per-token softmax probability / candidate inspection.
+- **Phase 4 Planned Extensions (KV-Cache):** Two-stage prefill + cached step decoding, Top-P (nucleus) sampling, and interactive terminal chat loop for local T420 CPU inference on trained small checkpoints.
 
 ---
 
@@ -113,5 +111,5 @@ Raw pretrained models only predict "what text comes next on the internet." Turni
 
 ### 2.9 Neural Visualization Observatory (Phases 1–8)
 - Decoupled event-driven design: Training/Inference emits real tensor summaries/snapshots to a ring buffer / disk trace (`events.jsonl`) and streams over WebSockets to a lightweight browser UI.
-- Supports **Microscope Mode** (every neuron, edge, weight delta, activation, gradient in tiny models) and **Architecture Mode** (Transformer blocks, causal attention maps, layer norms, loss curves, checkpoint timeline).
+- Supports **Microscope Mode** (every neuron, edge, weight delta, activation, gradient in tiny models), **Architecture Mode** (Transformer blocks, causal attention maps, layer norms, loss curves, checkpoint timeline), and **Phase 3 Evaluation & Generation Inspector** (train/val/test KPIs, sequence-length charts, experiment registry table, and live token-probability decoding).
 - Enforces strict **Zero-Fake-Data Provenance** (see [`NEURAL_VISUALIZATION_SPEC.md`](NEURAL_VISUALIZATION_SPEC.md)).
