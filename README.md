@@ -12,13 +12,23 @@
 
 Project Genesis explores how far a language intelligence system can be engineered strictly from first principles — starting with zero borrowed model weights, zero external LLM APIs, and a 2011 CPU-only laptop — while keeping every computation, failure mode, and training tradeoff inspectable in the open.
 
-<!-- Video link target: replace #video-hosting-status with the hosted MP4 / GitHub Release / YouTube URL (or paste a GitHub user-attachments .mp4 URL for native inline playback) once publicly uploaded. -->
+<!-- Clickable poster opens the repository MP4 film; preview strip shows genuine frames from the 1080p export. -->
 <p align="center">
-  <a href="#video-hosting-status" title="Project Genesis — Official Introduction Film (01:58 · 1920x1080 · 30 FPS)">
+  <a href="https://github.com/MADHacker912/project-genesis/raw/main/docs/assets/media/project-genesis-launch-1080p.mp4" title="Play Full Project Genesis Introduction Film (01:58 · 1920x1080 · 30 FPS · MP4)">
     <img src="docs/assets/project-genesis-intro-thumbnail.png" alt="Project Genesis — Official Introduction Film Preview (01:58 · 1920x1080 · 30 FPS)" width="840" />
   </a>
   <br />
   <img src="docs/assets/project-genesis-intro-preview.jpg" alt="Scenes from the introduction film: ThinkPad T420 hardware audit, authentic source code, 120-step baseline curves, and live Neural Observatory" width="840" />
+  <br />
+  <sub>
+    <strong>Full 1080p MP4:</strong>
+    <a href="docs/assets/media/project-genesis-launch-1080p.mp4"><code>docs/assets/media/project-genesis-launch-1080p.mp4</code></a>
+    (<a href="https://github.com/MADHacker912/project-genesis/raw/main/docs/assets/media/project-genesis-launch-1080p.mp4">direct stream / download</a>, <code>24.68 MiB</code>)
+    &nbsp;·&nbsp;
+    <strong>Background Audio Track (MP3):</strong>
+    <a href="docs/assets/media/AC_DC_BLACK_IN_BLACK.mp3"><code>docs/assets/media/AC_DC_BLACK_IN_BLACK.mp3</code></a>
+    (<code>9.77 MiB</code>)
+  </sub>
 </p>
 
 ### What the Introduction Film Demonstrates
@@ -30,8 +40,98 @@ Rendered at **1920×1080, 30 FPS (`01:58` / `118.6s`, H.264 MP4)** from the stan
 - **Recorded Experiments & Honest Baselines:** Real Phase 1 MicroMLP XOR convergence (`17` parameters), automated tests from that milestone (`24 passed` at initial release; expanded to `42` tests in Phases 3–4), and the `121,152`-parameter Transformer baseline across `120` steps (`train loss 5.7843 → 0.0725`, `val loss 5.7766 → 2.8665`) openly illustrating memorization vs. generalization.
 - **Live Observatory & Open Research Boundary:** Direct screen captures from `http://127.0.0.1:8420` (**Microscope Mode** and **Architecture Mode** weight, gradient, and causal attention maps), separated cleanly from future research directions (memory, continual learning, and reasoning).
 
-<a id="video-hosting-status"></a>
-> **Full Video Hosting Status (Pending Public Upload):** The master render (`project-genesis-launch-1080p.mp4`, `24.68 MiB` / `25.87 MB`) is omitted from Git source history to keep the repository lightweight. No public release asset or streaming URL has been published yet — once hosted (via GitHub README video attachment or GitHub Releases), link the clickable preview above directly to the published video URL.
+> *Media provenance note: All Project Genesis source code, neural architectures, dashboard code, and documentation are licensed under [`LICENSE`](LICENSE) (Apache 2.0). The standalone MP3 track ([`AC_DC_BLACK_IN_BLACK.mp3`](docs/assets/media/AC_DC_BLACK_IN_BLACK.mp3)) and its mix inside [`project-genesis-launch-1080p.mp4`](docs/assets/media/project-genesis-launch-1080p.mp4) contain third-party commercial audio included for showcase playback at the repository owner's direction and remain subject to their original rights.*
+
+---
+
+## Visual Tour: Live Observatory, VS Code Source & Verified Tests
+
+### 1. Live Neural Observatory & Chat Lab (`genesis serve-dashboard`)
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/assets/screenshots/dashboard_microscope_weights.png"><img src="docs/assets/screenshots/dashboard_microscope_weights.png" alt="Microscope Mode — Activations & Weights" /></a>
+      <br /><sub><strong>Microscope Mode (Weights &amp; Activations):</strong> <code>phase1_xor_baseline</code> (17 params, live Neuron Inspector)</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/assets/screenshots/dashboard_microscope_gradients.png"><img src="docs/assets/screenshots/dashboard_microscope_gradients.png" alt="Microscope Mode — Backprop Gradients" /></a>
+      <br /><sub><strong>Microscope Mode (Backprop Gradients):</strong> <code>∂L/∂w</code> &amp; <code>∂L/∂a</code> overlay at step 25/120</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/assets/screenshots/dashboard_microscope_deltas.png"><img src="docs/assets/screenshots/dashboard_microscope_deltas.png" alt="Microscope Mode — Step Weight Deltas" /></a>
+      <br /><sub><strong>Microscope Mode (Weight Deltas):</strong> Optimizer step parameter delta trajectories (<code>Δw</code>)</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/assets/screenshots/dashboard_architecture_overview.png"><img src="docs/assets/screenshots/dashboard_architecture_overview.png" alt="Architecture Mode — Transformer Block Topology" /></a>
+      <br /><sub><strong>Architecture Mode (Overview):</strong> Pre-Norm Transformer topology, Block 0 attention map &amp; greedy decode</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/assets/screenshots/dashboard_architecture_block1_head2.png"><img src="docs/assets/screenshots/dashboard_architecture_block1_head2.png" alt="Architecture Mode — Block 1 Head 2 Attention" /></a>
+      <br /><sub><strong>Architecture Mode (Block 1 · Head 2):</strong> Hovered causal attention readout (<code>Q → K</code>) &amp; weight histogram</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/assets/screenshots/dashboard_evaluation_generalization.png"><img src="docs/assets/screenshots/dashboard_evaluation_generalization.png" alt="Evaluation &amp; Generalization Dashboard" /></a>
+      <br /><sub><strong>Phase 3 Evaluation &amp; Generalization:</strong> Disjoint split metrics (<code>PPL 1.56</code>, <code>87.4%</code> acc), length scaling &amp; token probs</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <a href="docs/assets/screenshots/dashboard_chat_lab.png"><img src="docs/assets/screenshots/dashboard_chat_lab.png" alt="Phase 4 GENESIS CHAT LAB — Local Pure-NumPy Continuation" width="840" /></a>
+      <br /><sub><strong>Phase 4 GENESIS CHAT LAB:</strong> Live local generation from <code>phase3_compositional_baseline/best</code> (<code>125,248</code> params, <code>162.8 tok/s</code>) with per-token probability &amp; entropy inspector</sub>
+    </td>
+  </tr>
+</table>
+
+### 2. VS Code Source View — Core Pure-NumPy Implementation
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/assets/screenshots/vscode_autograd_tensor.png"><img src="docs/assets/screenshots/vscode_autograd_tensor.png" alt="VS Code — src/genesis/autograd/tensor.py" /></a>
+      <br /><sub><strong>Reverse-Mode Autograd Engine:</strong> <a href="src/genesis/autograd/tensor.py"><code>src/genesis/autograd/tensor.py</code></a> (iterative DAG <code>backward()</code>)</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/assets/screenshots/vscode_bpe_tokenizer.png"><img src="docs/assets/screenshots/vscode_bpe_tokenizer.png" alt="VS Code — src/genesis/tokenizer/bpe.py" /></a>
+      <br /><sub><strong>Byte-Level BPE Tokenizer:</strong> <a href="src/genesis/tokenizer/bpe.py"><code>src/genesis/tokenizer/bpe.py</code></a> (deterministic merge tie-breaking)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/assets/screenshots/vscode_transformer_model.png"><img src="docs/assets/screenshots/vscode_transformer_model.png" alt="VS Code — src/genesis/models/transformer.py" /></a>
+      <br /><sub><strong>Decoder-Only Transformer:</strong> <a href="src/genesis/models/transformer.py"><code>src/genesis/models/transformer.py</code></a> (RoPE + Causal MHA + SwiGLU)</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/assets/screenshots/vscode_generation_engine.png"><img src="docs/assets/screenshots/vscode_generation_engine.png" alt="VS Code — src/genesis/generation/engine.py" /></a>
+      <br /><sub><strong>Autoregressive Generation Engine:</strong> <a href="src/genesis/generation/engine.py"><code>src/genesis/generation/engine.py</code></a> (top-k, temperature &amp; seed replay)</sub>
+    </td>
+  </tr>
+</table>
+
+### 3. Automated Test Suite & Verified CLI Execution
+
+<table>
+  <tr>
+    <td colspan="2" align="center">
+      <a href="docs/assets/screenshots/test_pytest_42_passed.png"><img src="docs/assets/screenshots/test_pytest_42_passed.png" alt="pytest -v — All 42 Tests Passed" width="840" /></a>
+      <br /><sub><strong>Automated Verification Suite:</strong> Complete <code>.venv/bin/pytest -v</code> execution across all 12 test files (<code>42 passed in 17.44s</code>)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/assets/screenshots/test_cli_evaluate.png"><img src="docs/assets/screenshots/test_cli_evaluate.png" alt="genesis evaluate CLI Output" /></a>
+      <br /><sub><strong>Deterministic Split Evaluation:</strong> <code>genesis evaluate</code> train/validation/test metrics on <code>phase3_compositional_baseline/best</code></sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/assets/screenshots/test_cli_generate.png"><img src="docs/assets/screenshots/test_cli_generate.png" alt="genesis generate CLI Output" /></a>
+      <br /><sub><strong>Local Autoregressive Generation:</strong> <code>genesis generate --show-probs</code> with logits, top-k candidates &amp; throughput</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
