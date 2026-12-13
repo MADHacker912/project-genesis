@@ -1,0 +1,21 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/genesis-core",
+    "crates/genesis-autograd",
+    "crates/genesis-tokenizer",
+    "crates/genesis-model",
+    "crates/genesis-training",
+    "crates/genesis-generation",
+    "crates/genesis-library",
+    "crates/genesis-memory",
+    "crates/genesis-cognitive",
+    "crates/genesis-server",
+    "crates/genesis-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/MADHacker912/project-genesis"

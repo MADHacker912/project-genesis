@@ -1,0 +1,8 @@
+[package]
+name = "genesis-generation"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+genesis-core = { path = "../genesis-core" }

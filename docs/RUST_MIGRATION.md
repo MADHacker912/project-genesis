@@ -1,0 +1,22 @@
+# Project Genesis — Python-to-Rust Migration Map (`R0`)
+
+**Status:** R0 Complete (Cargo Workspace Initialized; Python Runtime Preserved Until R7 Parity)
+
+---
+
+## 1. Existing Python Components → Target Rust Crates
+
+| Python Module (`src/genesis/`) | Target Rust Crate | Migration Milestone |
+| --- | --- | --- |
+| `autograd/tensor.py` | `crates/genesis-autograd` | R4 |
+| `tokenizer/bpe.py` | `crates/genesis-tokenizer` | R4 |
+| `models/micro_mlp.py`, `models/transformer.py` | `crates/genesis-model` | R4 / R5 |
+| `engine/optimizers.py`, `schedules.py`, `checkpoints.py` | `crates/genesis-training` | R5 |
+| `generation/engine.py` | `crates/genesis-generation` | R5 |
+| `evaluation/*`, `benchmarks/*` | `crates/genesis-training` + `genesis-core` | R5 / R7 |
+| `library/reader.py`, `chunker.py`, `storage.py` | `crates/genesis-library` | R1 / R2 |
+| *(Phase 5 design)* Short/long-term memory | `crates/genesis-memory` | R1 / R3 |
+| *(Phase 5 design)* Input firewall, uncertainty, recall | `crates/genesis-cognitive` | R3 |
+| `telemetry/server.py`, `emitter.py`, `*_runner.py` | `crates/genesis-server` | R6 |
+| `cli.py` | `crates/genesis-cli` | R3 / R6 |
+| `dashboard/` (HTML/CSS/JS) | Reused unchanged | R6 |
