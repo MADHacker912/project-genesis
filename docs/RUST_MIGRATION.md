@@ -14,7 +14,8 @@
 | `engine/optimizers.py`, `schedules.py`, `checkpoints.py` | `crates/genesis-training` | R5 |
 | `generation/engine.py` | `crates/genesis-generation` | R5 |
 | `evaluation/*`, `benchmarks/*` | `crates/genesis-training` + `genesis-core` | R5 / R7 |
-| `library/reader.py`, `chunker.py`, `storage.py` | `crates/genesis-library` | R1 / R2 |
+| `library/reader.py`, `chunker.py` | `crates/genesis-library` (`reader.rs`, `chunker.rs`) | **R1.1 Complete** |
+| `library/storage.py` | `crates/genesis-library` (`storage.rs`) | R1.2 |
 | *(Phase 5 design)* Short/long-term memory | `crates/genesis-memory` | R1 / R3 |
 | *(Phase 5 design)* Input firewall, uncertainty, recall | `crates/genesis-cognitive` | R3 |
 | `telemetry/server.py`, `emitter.py`, `*_runner.py` | `crates/genesis-server` | R6 |

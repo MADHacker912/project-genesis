@@ -1,3 +1,11 @@
-//! Book reading, SQLite knowledge storage, and BM25 retrieval.
+//! Book reading, SQLite knowledge storage, and sparse BM25 retrieval for Project Genesis.
 
+pub mod chunker;
+pub mod reader;
+
+pub use chunker::{chunk_section, TextChunk};
 pub use genesis_core::{GenesisError, Provenance};
+pub use reader::{
+    compute_file_sha256, BookFormat, BookMetadata, BookSection, IngestionProgress,
+    SecureDocumentReader,
+};

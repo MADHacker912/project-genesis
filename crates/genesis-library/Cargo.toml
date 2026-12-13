@@ -5,4 +5,8 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+flate2 = "1"
 genesis-core = { path = "../genesis-core" }
+quick-xml = "0.37"
+sha2 = "0.10"
+zip = { version = "2", default-features = false, features = ["deflate"] }
