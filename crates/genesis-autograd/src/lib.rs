@@ -186,6 +186,13 @@ impl Tensor {
         self.inner.borrow().grad.clone()
     }
 
+    pub fn set_grad(&self, new_grad: Vec<f32>) {
+        let mut b = self.inner.borrow_mut();
+        if b.requires_grad && new_grad.len() == b.data.len() {
+            b.grad = Some(new_grad);
+        }
+    }
+
     pub fn requires_grad(&self) -> bool {
         self.inner.borrow().requires_grad
     }

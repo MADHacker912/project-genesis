@@ -253,7 +253,13 @@ dependencies = [
 name = "genesis-training"
 version = "0.1.0"
 dependencies = [
+ "genesis-autograd",
  "genesis-core",
+ "genesis-model",
+ "genesis-tokenizer",
+ "serde",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]
