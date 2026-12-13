@@ -214,7 +214,8 @@ project-genesis/
 | [`docs/ABILITY_DEVELOPMENT_ROADMAP.md`](docs/ABILITY_DEVELOPMENT_ROADMAP.md) | Roadmap across all 9 progressive capabilities (`M1–M5`) with metrics, tests, and T420/GPU bounds |
 | [`docs/BOOK_READING_ENGINE.md`](docs/BOOK_READING_ENGINE.md) | Phase 5 M1.1–M1.2 Book Reading & Knowledge Acquisition Engine (PDF/EPUB/TXT/MD + SQLite) |
 | [`docs/KNOWLEDGE_STORAGE.md`](docs/KNOWLEDGE_STORAGE.md) | Phase 5 M1.2 SQLite + FTS5 schema, deterministic chunking, provenance, and safe removal |
-| [`docs/RUST_ARCHITECTURE.md`](docs/RUST_ARCHITECTURE.md) | Rust-first Cargo workspace architecture (`11` crates) and `R0–R7` migration plan |
+| [`docs/RUST_KNOWLEDGE_STORAGE.md`](docs/RUST_KNOWLEDGE_STORAGE.md) | Rust R1.2 SQLite + FTS5 KnowledgeStore implementation |
+| [`docs/RUST_BM25_RETRIEVAL.md`](docs/RUST_BM25_RETRIEVAL.md) | Rust R2 (M1.3) sparse BM25 inverted index and FTS5 comparison |
 | [`docs/RUST_MIGRATION.md`](docs/RUST_MIGRATION.md) | Python-to-Rust component migration map and crate dependencies |
 | [`docs/NEURAL_MODEL_EVOLUTION.md`](docs/NEURAL_MODEL_EVOLUTION.md) | Scalable neural architecture policy (no `125K` ceiling) and training roadmap |
 
@@ -253,4 +254,4 @@ project-genesis/
 - **Neural-First 8-Component Pipeline (`A–H`):** Input Processing (`allowed_special="none"`, OOTS detection) → Neural Thinking Core (`DecoderOnlyTransformer`) → Knowledge Representation (SQLite concepts/claims/evidence) → Reasoning Ledger (neural proposals vs deterministic verification) → Short-Term/Long-Term Memory System → Epistemic Uncertainty Detection → Decision System (`Respond` / `Think further` / `Retrieve` / `Ask clarification` / `Use tool` / `Abstain`) → Permission-Gated Ability Controller.
 - **Controlled Offline Sandbox:** Future local abilities (calculator, allowlisted file reading, SQLite retrieval, `RLIMIT`-isolated Python execution, gated memory ops) operate `100%` offline with zero internet access and zero autonomous modification of repository code or `.npz` model weights.
 - **Specification Docs:** [`docs/NEURAL_THINKING_CORE.md`](docs/NEURAL_THINKING_CORE.md), [`docs/COGNITIVE_ARCHITECTURE.md`](docs/COGNITIVE_ARCHITECTURE.md), and [`docs/ABILITY_DEVELOPMENT_ROADMAP.md`](docs/ABILITY_DEVELOPMENT_ROADMAP.md).
-- **Recommended Next Implementation Task (Rust Migration R1):** Port M1.1 Document Reader (`PDF/EPUB/TXT/MD`) and M1.2 SQLite KnowledgeStore into `crates/genesis-library`, followed by M1.3 sparse BM25 retrieval (`R2`) and M1.4 recall CLI (`R3`).
+- **Recommended Next Implementation Task (Rust Migration R3 / M1.4):** Implement Knowledge Recall interface in `crates/genesis-cognitive` and `genesis library` CLI commands (`add`, `list`, `info`, `search`, `remove`) in `crates/genesis-cli`.

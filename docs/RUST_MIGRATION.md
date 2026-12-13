@@ -16,6 +16,7 @@
 | `evaluation/*`, `benchmarks/*` | `crates/genesis-training` + `genesis-core` | R5 / R7 |
 | `library/reader.py`, `chunker.py` | `crates/genesis-library` (`reader.rs`, `chunker.rs`) | **R1.1 Complete** |
 | `library/storage.py` | `crates/genesis-library` (`storage.rs`) | **R1.2 Complete** |
+| *(M1.3 Sparse BM25)* | `crates/genesis-library` (`bm25.rs`) | **R2 Complete** |
 | *(Phase 5 design)* Short/long-term memory | `crates/genesis-memory` | R1 / R3 |
 | *(Phase 5 design)* Input firewall, uncertainty, recall | `crates/genesis-cognitive` | R3 |
 | `telemetry/server.py`, `emitter.py`, `*_runner.py` | `crates/genesis-server` | R6 |

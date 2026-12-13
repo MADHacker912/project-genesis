@@ -644,4 +644,40 @@ impl KnowledgeStore {
             .map_err(|e| GenesisError::Storage(e.to_string()))?;
         Ok(true)
     }
+
+    pub fn load_all_chunks(&self) -> Result<Vec<SearchHit>, GenesisError> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT c.chunk_id, c.book_id, b.title, b.author, c.chapter_title, c.page_number,
+                        c.chunk_index, c.text, c.provenance
+                 FROM book_chunks c
+                 JOIN books b ON b.book_id = c.book_id
+                 ORDER BY c.chunk_id ASC;",
+            )
+            .map_err(|e| GenesisError::Storage(e.to_string()))?;
+
+        let rows = stmt
+            .query_map([], |r| {
+                Ok(SearchHit {
+                    chunk_id: r.get(0)?,
+                    book_id: r.get(1)?,
+                    book_title: r.get(2)?,
+                    author: r.get(3)?,
+                    chapter_title: r.get(4)?,
+                    page_number: r.get(5)?,
+                    chunk_index: r.get(6)?,
+                    text: r.get(7)?,
+                    provenance: r.get(8)?,
+                    score: 0.0,
+                })
+            })
+            .map_err(|e| GenesisError::Storage(e.to_string()))?;
+
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row.map_err(|e| GenesisError::Storage(e.to_string()))?);
+        }
+        Ok(out)
+    }
 }
