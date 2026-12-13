@@ -6,3 +6,6 @@ license.workspace = true
 
 [dependencies]
 genesis-core = { path = "../genesis-core" }
+genesis-model = { path = "../genesis-model" }
+genesis-tokenizer = { path = "../genesis-tokenizer" }
+serde = { version = "1", features = ["derive"] }

@@ -200,6 +200,9 @@ name = "genesis-generation"
 version = "0.1.0"
 dependencies = [
  "genesis-core",
+ "genesis-model",
+ "genesis-tokenizer",
+ "serde",
 ]
 
 [[package]]
