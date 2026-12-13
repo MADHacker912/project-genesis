@@ -409,6 +409,35 @@ impl KnowledgeStore {
         Ok(out)
     }
 
+    pub fn get_book(&self, book_id: &str) -> Result<Option<BookRecord>, GenesisError> {
+        self.conn
+            .query_row(
+                "SELECT b.book_id, b.sha256, b.title, b.author, b.format, b.file_size_bytes,
+                        b.total_pages, b.total_chapters, b.imported_at_unix, COUNT(c.chunk_id) AS chunk_count
+                 FROM books b
+                 LEFT JOIN book_chunks c ON c.book_id = b.book_id
+                 WHERE b.book_id = ?1
+                 GROUP BY b.book_id;",
+                params![book_id],
+                |r| {
+                    Ok(BookRecord {
+                        book_id: r.get(0)?,
+                        sha256: r.get(1)?,
+                        title: r.get(2)?,
+                        author: r.get(3)?,
+                        format: r.get(4)?,
+                        file_size_bytes: r.get(5)?,
+                        total_pages: r.get(6)?,
+                        total_chapters: r.get(7)?,
+                        imported_at_unix: r.get(8)?,
+                        chunk_count: r.get(9)?,
+                    })
+                },
+            )
+            .optional()
+            .map_err(|e| GenesisError::Storage(e.to_string()))
+    }
+
     pub fn search_chunks(
         &self,
         query: &str,

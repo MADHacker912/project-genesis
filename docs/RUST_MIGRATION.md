@@ -18,7 +18,7 @@
 | `library/storage.py` | `crates/genesis-library` (`storage.rs`) | **R1.2 Complete** |
 | *(M1.3 Sparse BM25)* | `crates/genesis-library` (`bm25.rs`) | **R2 Complete** |
 | *(Phase 5 design)* Short/long-term memory | `crates/genesis-memory` | R1 / R3 |
-| *(Phase 5 design)* Input firewall, uncertainty, recall | `crates/genesis-cognitive` | R3 |
+| *(M1.4 Recall & CLI)* | `crates/genesis-cognitive`, `crates/genesis-cli` | **R3 Complete** |
 | `telemetry/server.py`, `emitter.py`, `*_runner.py` | `crates/genesis-server` | R6 |
 | `cli.py` | `crates/genesis-cli` | R3 / R6 |
 | `dashboard/` (HTML/CSS/JS) | Reused unchanged | R6 |

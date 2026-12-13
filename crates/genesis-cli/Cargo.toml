@@ -9,4 +9,6 @@ name = "genesis"
 path = "src/main.rs"
 
 [dependencies]
+genesis-cognitive = { path = "../genesis-cognitive" }
 genesis-core = { path = "../genesis-core" }
+genesis-library = { path = "../genesis-library" }
