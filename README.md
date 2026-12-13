@@ -217,6 +217,10 @@ project-genesis/
 | [`docs/RUST_KNOWLEDGE_STORAGE.md`](docs/RUST_KNOWLEDGE_STORAGE.md) | Rust R1.2 SQLite + FTS5 KnowledgeStore implementation |
 | [`docs/RUST_BM25_RETRIEVAL.md`](docs/RUST_BM25_RETRIEVAL.md) | Rust R2 (M1.3) sparse BM25 inverted index and FTS5 comparison |
 | [`docs/RUST_KNOWLEDGE_RECALL.md`](docs/RUST_KNOWLEDGE_RECALL.md) | Rust R3 (M1.4) KnowledgeRecall API and `genesis library` CLI |
+| [`docs/RUST_AUTOGRAD.md`](docs/RUST_AUTOGRAD.md) | Rust R4.1 reverse-mode autograd engine |
+| [`docs/RUST_TOKENIZER.md`](docs/RUST_TOKENIZER.md) | Rust R4.2 byte-level BPE tokenizer |
+| [`docs/RUST_TRANSFORMER.md`](docs/RUST_TRANSFORMER.md) | Rust R4.3 Decoder-Only Transformer and Python logit parity |
+| [`docs/RUST_CHECKPOINT_COMPATIBILITY.md`](docs/RUST_CHECKPOINT_COMPATIBILITY.md) | Direct NPZ + JSON checkpoint loading in Rust |
 | [`docs/RUST_MIGRATION.md`](docs/RUST_MIGRATION.md) | Python-to-Rust component migration map and crate dependencies |
 | [`docs/NEURAL_MODEL_EVOLUTION.md`](docs/NEURAL_MODEL_EVOLUTION.md) | Scalable neural architecture policy (no `125K` ceiling) and training roadmap |
 
@@ -255,4 +259,4 @@ project-genesis/
 - **Neural-First 8-Component Pipeline (`A–H`):** Input Processing (`allowed_special="none"`, OOTS detection) → Neural Thinking Core (`DecoderOnlyTransformer`) → Knowledge Representation (SQLite concepts/claims/evidence) → Reasoning Ledger (neural proposals vs deterministic verification) → Short-Term/Long-Term Memory System → Epistemic Uncertainty Detection → Decision System (`Respond` / `Think further` / `Retrieve` / `Ask clarification` / `Use tool` / `Abstain`) → Permission-Gated Ability Controller.
 - **Controlled Offline Sandbox:** Future local abilities (calculator, allowlisted file reading, SQLite retrieval, `RLIMIT`-isolated Python execution, gated memory ops) operate `100%` offline with zero internet access and zero autonomous modification of repository code or `.npz` model weights.
 - **Specification Docs:** [`docs/NEURAL_THINKING_CORE.md`](docs/NEURAL_THINKING_CORE.md), [`docs/COGNITIVE_ARCHITECTURE.md`](docs/COGNITIVE_ARCHITECTURE.md), and [`docs/ABILITY_DEVELOPMENT_ROADMAP.md`](docs/ABILITY_DEVELOPMENT_ROADMAP.md).
-- **Recommended Next Implementation Task (Rust Migration R4):** Port reverse-mode autograd (`genesis-autograd`), Byte-Level BPE tokenizer (`genesis-tokenizer`), and Decoder-Only Transformer (`genesis-model`) to Rust.
+- **Recommended Next Implementation Task (Rust Migration R5):** Port training loop, AdamW, LR schedules, and autoregressive generation (`crates/genesis-training`, `crates/genesis-generation`).
