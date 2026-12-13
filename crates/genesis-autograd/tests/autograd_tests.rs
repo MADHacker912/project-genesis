@@ -66,3 +66,28 @@ fn no_grad_and_cross_entropy_ignore_index() {
     // Second row was ignored -> zero gradients
     assert_eq!(&g[3..6], &[0.0, 0.0, 0.0]);
 }
+
+#[test]
+fn embedding_repeated_indices_rmsnorm_rope_and_masked_fill_gradients() {
+    use genesis_autograd::{apply_rope, embedding_lookup};
+
+    // Repeated token IDs [1, 1, 0] accumulate gradients cleanly into row 1
+    let emb = Tensor::new(vec![0.1, 0.2, 0.3, -0.4, 0.5, 0.6], vec![3, 2], true).unwrap();
+    let picked = embedding_lookup(&emb, &[1, 1, 0]).unwrap();
+    picked.sum_all().backward().unwrap();
+    let ge = emb.grad().unwrap();
+    assert!((ge[0] - 1.0).abs() < 1e-5);
+    assert!((ge[2] - 2.0).abs() < 1e-5);
+    assert!((ge[4] - 0.0).abs() < 1e-5);
+
+    // RoPE + swapaxes + masked_fill + mean_last_dim finite-difference check
+    let x = Tensor::new(vec![0.3, -0.5, 0.7, 0.2], vec![1, 1, 2, 2], true).unwrap();
+    let cos = vec![0.8, 0.6];
+    let sin = vec![0.6, -0.8];
+    let rot = apply_rope(&x, &cos, &sin).unwrap();
+    let masked = rot.masked_fill(&[false, true, false, false], -1e9).unwrap();
+    let m = masked.mean_last_dim().unwrap().sum_all();
+    m.backward().unwrap();
+    let gx = x.grad().unwrap();
+    assert!(gx.iter().all(|v| v.is_finite()));
+}

@@ -658,3 +658,306 @@ pub fn cross_entropy(
     }
     Ok(out)
 }
+
+impl Tensor {
+    pub fn set_data(&self, new_data: Vec<f32>) -> Result<(), GenesisError> {
+        let mut b = self.inner.borrow_mut();
+        if new_data.len() != b.data.len() {
+            return Err(GenesisError::InvalidInput(
+                "set_data length mismatch".into(),
+            ));
+        }
+        b.data = new_data;
+        Ok(())
+    }
+
+    pub fn scale(&self, s: f32) -> Tensor {
+        let data: Vec<f32> = self.inner.borrow().data.iter().map(|&x| x * s).collect();
+        let rg = self.requires_grad() && is_grad_enabled();
+        let out = Tensor::new(data, self.shape(), rg).unwrap();
+        if rg {
+            let a = self.clone();
+            let mut inner = out.inner.borrow_mut();
+            inner.parents = vec![self.clone()];
+            inner.backward_fn = Some(Box::new(move |g| {
+                let ga: Vec<f32> = g.iter().map(|&v| v * s).collect();
+                a.accumulate_grad(&ga);
+            }));
+        }
+        out
+    }
+
+    pub fn add_scalar(&self, s: f32) -> Tensor {
+        let data: Vec<f32> = self.inner.borrow().data.iter().map(|&x| x + s).collect();
+        let rg = self.requires_grad() && is_grad_enabled();
+        let out = Tensor::new(data, self.shape(), rg).unwrap();
+        if rg {
+            let a = self.clone();
+            let mut inner = out.inner.borrow_mut();
+            inner.parents = vec![self.clone()];
+            inner.backward_fn = Some(Box::new(move |g| {
+                a.accumulate_grad(g);
+            }));
+        }
+        out
+    }
+
+    pub fn reshape(&self, new_shape: Vec<usize>) -> Result<Tensor, GenesisError> {
+        let orig_shape = self.shape();
+        if numel(&orig_shape) != numel(&new_shape) {
+            return Err(GenesisError::InvalidInput(format!(
+                "Cannot reshape {:?} to {:?}",
+                orig_shape, new_shape
+            )));
+        }
+        let rg = self.requires_grad() && is_grad_enabled();
+        let out = Tensor::new(self.data(), new_shape, rg)?;
+        if rg {
+            let a = self.clone();
+            let mut inner = out.inner.borrow_mut();
+            inner.parents = vec![self.clone()];
+            inner.backward_fn = Some(Box::new(move |g| {
+                a.accumulate_grad(g);
+            }));
+        }
+        Ok(out)
+    }
+
+    pub fn swapaxes(&self, axis1: usize, axis2: usize) -> Result<Tensor, GenesisError> {
+        let shape = self.shape();
+        let ndim = shape.len();
+        if axis1 >= ndim || axis2 >= ndim {
+            return Err(GenesisError::InvalidInput("swapaxes out of range".into()));
+        }
+        if axis1 == axis2 {
+            return Ok(self.clone());
+        }
+        let mut out_shape = shape.clone();
+        out_shape.swap(axis1, axis2);
+
+        let in_strides = compute_strides(&shape);
+        let out_strides = compute_strides(&out_shape);
+        let n = numel(&shape);
+        let da = self.data();
+        let mut out_data = vec![0.0f32; n];
+
+        for (out_flat, out_slot) in out_data.iter_mut().enumerate() {
+            let mut rem = out_flat;
+            let mut in_flat = 0usize;
+            for (d, &stride) in out_strides.iter().enumerate().take(ndim) {
+                let coord = rem / stride;
+                rem %= stride;
+                let src_d = if d == axis1 {
+                    axis2
+                } else if d == axis2 {
+                    axis1
+                } else {
+                    d
+                };
+                in_flat += coord * in_strides[src_d];
+            }
+            *out_slot = da[in_flat];
+        }
+
+        let rg = self.requires_grad() && is_grad_enabled();
+        let out = Tensor::new(out_data, out_shape.clone(), rg)?;
+        if rg {
+            let a = self.clone();
+            let mut inner = out.inner.borrow_mut();
+            inner.parents = vec![self.clone()];
+            inner.backward_fn = Some(Box::new(move |g| {
+                let mut ga = vec![0.0f32; n];
+                for (in_flat, ga_slot) in ga.iter_mut().enumerate() {
+                    let mut rem = in_flat;
+                    let mut out_flat = 0usize;
+                    for (d, &stride) in in_strides.iter().enumerate().take(ndim) {
+                        let coord = rem / stride;
+                        rem %= stride;
+                        let dst_d = if d == axis1 {
+                            axis2
+                        } else if d == axis2 {
+                            axis1
+                        } else {
+                            d
+                        };
+                        out_flat += coord * out_strides[dst_d];
+                    }
+                    *ga_slot = g[out_flat];
+                }
+                a.accumulate_grad(&ga);
+            }));
+        }
+        Ok(out)
+    }
+
+    pub fn mean_last_dim(&self) -> Result<Tensor, GenesisError> {
+        let shape = self.shape();
+        if shape.is_empty() {
+            return Err(GenesisError::InvalidInput(
+                "mean_last_dim requires >= 1D".into(),
+            ));
+        }
+        let cols = *shape.last().unwrap();
+        let rows = numel(&shape) / cols;
+        let da = self.data();
+        let mut out_data = vec![0.0f32; rows];
+        for r in 0..rows {
+            out_data[r] = da[r * cols..(r + 1) * cols].iter().sum::<f32>() / cols as f32;
+        }
+        let mut out_shape = shape;
+        *out_shape.last_mut().unwrap() = 1;
+
+        let rg = self.requires_grad() && is_grad_enabled();
+        let out = Tensor::new(out_data, out_shape, rg)?;
+        if rg {
+            let a = self.clone();
+            let inv = 1.0 / cols as f32;
+            let mut inner = out.inner.borrow_mut();
+            inner.parents = vec![self.clone()];
+            inner.backward_fn = Some(Box::new(move |g| {
+                let mut ga = vec![0.0f32; rows * cols];
+                for r in 0..rows {
+                    let gv = g[r] * inv;
+                    for c in 0..cols {
+                        ga[r * cols + c] = gv;
+                    }
+                }
+                a.accumulate_grad(&ga);
+            }));
+        }
+        Ok(out)
+    }
+
+    pub fn masked_fill(&self, mask: &[bool], value: f32) -> Result<Tensor, GenesisError> {
+        let da = self.data();
+        if mask.len() != da.len() {
+            return Err(GenesisError::InvalidInput(
+                "masked_fill mask length mismatch".into(),
+            ));
+        }
+        let out_data: Vec<f32> = da
+            .iter()
+            .zip(mask.iter())
+            .map(|(&x, &m)| if m { value } else { x })
+            .collect();
+        let rg = self.requires_grad() && is_grad_enabled();
+        let out = Tensor::new(out_data, self.shape(), rg)?;
+        if rg {
+            let a = self.clone();
+            let mask_vec = mask.to_vec();
+            let mut inner = out.inner.borrow_mut();
+            inner.parents = vec![self.clone()];
+            inner.backward_fn = Some(Box::new(move |g| {
+                let ga: Vec<f32> = g
+                    .iter()
+                    .zip(mask_vec.iter())
+                    .map(|(&gv, &m)| if m { 0.0 } else { gv })
+                    .collect();
+                a.accumulate_grad(&ga);
+            }));
+        }
+        Ok(out)
+    }
+}
+
+pub fn embedding_lookup(weight: &Tensor, indices: &[usize]) -> Result<Tensor, GenesisError> {
+    let w_shape = weight.shape();
+    if w_shape.len() != 2 {
+        return Err(GenesisError::InvalidInput(
+            "embedding_lookup expects 2D weight [V, D]".into(),
+        ));
+    }
+    let v = w_shape[0];
+    let d = w_shape[1];
+    let dw = weight.data();
+    let mut out_data = vec![0.0f32; indices.len() * d];
+    for (t, &idx) in indices.iter().enumerate() {
+        if idx >= v {
+            return Err(GenesisError::InvalidInput(format!(
+                "Token id {idx} >= vocab_size {v}"
+            )));
+        }
+        out_data[t * d..(t + 1) * d].copy_from_slice(&dw[idx * d..(idx + 1) * d]);
+    }
+    let rg = weight.requires_grad() && is_grad_enabled();
+    let out = Tensor::new(out_data, vec![indices.len(), d], rg)?;
+    if rg {
+        let w = weight.clone();
+        let idxs = indices.to_vec();
+        let mut inner = out.inner.borrow_mut();
+        inner.parents = vec![weight.clone()];
+        inner.backward_fn = Some(Box::new(move |g| {
+            let mut gw = vec![0.0f32; v * d];
+            for (t, &idx) in idxs.iter().enumerate() {
+                for j in 0..d {
+                    gw[idx * d + j] += g[t * d + j];
+                }
+            }
+            w.accumulate_grad(&gw);
+        }));
+    }
+    Ok(out)
+}
+
+/// Apply RoPE to `[B, H, T, D_head]` tensor using `[T, D_head/2]` cos/sin tables.
+pub fn apply_rope(x: &Tensor, cos: &[f32], sin: &[f32]) -> Result<Tensor, GenesisError> {
+    let shape = x.shape();
+    if shape.len() != 4 {
+        return Err(GenesisError::InvalidInput(
+            "apply_rope expects 4D [B, H, T, D]".into(),
+        ));
+    }
+    let (bsz, n_heads, t_len, d_head) = (shape[0], shape[1], shape[2], shape[3]);
+    let half = d_head / 2;
+    if cos.len() != t_len * half || sin.len() != t_len * half {
+        return Err(GenesisError::InvalidInput(
+            "RoPE cos/sin table size mismatch".into(),
+        ));
+    }
+    let da = x.data();
+    let mut out_data = da.clone();
+    for b in 0..bsz {
+        for h in 0..n_heads {
+            for t in 0..t_len {
+                let base = ((b * n_heads + h) * t_len + t) * d_head;
+                for i in 0..half {
+                    let c = cos[t * half + i];
+                    let s = sin[t * half + i];
+                    let x0 = da[base + i];
+                    let x1 = da[base + i + half];
+                    out_data[base + i] = x0 * c - x1 * s;
+                    out_data[base + i + half] = x0 * s + x1 * c;
+                }
+            }
+        }
+    }
+    let rg = x.requires_grad() && is_grad_enabled();
+    let out = Tensor::new(out_data, shape, rg)?;
+    if rg {
+        let a = x.clone();
+        let cos_v = cos.to_vec();
+        let sin_v = sin.to_vec();
+        let mut inner = out.inner.borrow_mut();
+        inner.parents = vec![x.clone()];
+        inner.backward_fn = Some(Box::new(move |g| {
+            let mut ga = vec![0.0f32; g.len()];
+            for b in 0..bsz {
+                for h in 0..n_heads {
+                    for t in 0..t_len {
+                        let base = ((b * n_heads + h) * t_len + t) * d_head;
+                        for i in 0..half {
+                            let c = cos_v[t * half + i];
+                            let s = sin_v[t * half + i];
+                            let g0 = g[base + i];
+                            let g1 = g[base + i + half];
+                            ga[base + i] = g0 * c + g1 * s;
+                            ga[base + i + half] = -g0 * s + g1 * c;
+                        }
+                    }
+                }
+            }
+            a.accumulate_grad(&ga);
+        }));
+    }
+    Ok(out)
+}
