@@ -221,6 +221,9 @@ project-genesis/
 | [`docs/RUST_TOKENIZER.md`](docs/RUST_TOKENIZER.md) | Rust R4.2 byte-level BPE tokenizer |
 | [`docs/RUST_TRANSFORMER.md`](docs/RUST_TRANSFORMER.md) | Rust R4.3 Decoder-Only Transformer and Python logit parity |
 | [`docs/RUST_CHECKPOINT_COMPATIBILITY.md`](docs/RUST_CHECKPOINT_COMPATIBILITY.md) | Direct NPZ + JSON checkpoint loading in Rust |
+| [`docs/RUST_TRAINING_ENGINE.md`](docs/RUST_TRAINING_ENGINE.md) | Rust R5.2 AdamW, TrainableTransformer, and atomic checkpoints |
+| [`docs/RUST_GENERATION_ENGINE.md`](docs/RUST_GENERATION_ENGINE.md) | Rust R5.3 autoregressive generation and token telemetry |
+| [`docs/RUST_MODEL_EVALUATION.md`](docs/RUST_MODEL_EVALUATION.md) | Rust R5.4 evaluation, SHA-256 checkpoint resume, and model evolution |
 | [`docs/RUST_MIGRATION.md`](docs/RUST_MIGRATION.md) | Python-to-Rust component migration map and crate dependencies |
 | [`docs/NEURAL_MODEL_EVOLUTION.md`](docs/NEURAL_MODEL_EVOLUTION.md) | Scalable neural architecture policy (no `125K` ceiling) and training roadmap |
 
@@ -259,4 +262,4 @@ project-genesis/
 - **Neural-First 8-Component Pipeline (`A–H`):** Input Processing (`allowed_special="none"`, OOTS detection) → Neural Thinking Core (`DecoderOnlyTransformer`) → Knowledge Representation (SQLite concepts/claims/evidence) → Reasoning Ledger (neural proposals vs deterministic verification) → Short-Term/Long-Term Memory System → Epistemic Uncertainty Detection → Decision System (`Respond` / `Think further` / `Retrieve` / `Ask clarification` / `Use tool` / `Abstain`) → Permission-Gated Ability Controller.
 - **Controlled Offline Sandbox:** Future local abilities (calculator, allowlisted file reading, SQLite retrieval, `RLIMIT`-isolated Python execution, gated memory ops) operate `100%` offline with zero internet access and zero autonomous modification of repository code or `.npz` model weights.
 - **Specification Docs:** [`docs/NEURAL_THINKING_CORE.md`](docs/NEURAL_THINKING_CORE.md), [`docs/COGNITIVE_ARCHITECTURE.md`](docs/COGNITIVE_ARCHITECTURE.md), and [`docs/ABILITY_DEVELOPMENT_ROADMAP.md`](docs/ABILITY_DEVELOPMENT_ROADMAP.md).
-- **Recommended Next Implementation Task (Rust Migration R5):** Port training loop, AdamW, LR schedules, and autoregressive generation (`crates/genesis-training`, `crates/genesis-generation`).
+- **Recommended Next Implementation Task (Rust Migration R6):** Migrate the local HTTP telemetry server and `GENESIS CHAT LAB` backend to `crates/genesis-server`, keeping the existing `dashboard/` frontend intact.

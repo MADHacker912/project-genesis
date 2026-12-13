@@ -11,8 +11,8 @@
 | `autograd/tensor.py` | `crates/genesis-autograd` (`lib.rs`) | **R4.1 Complete** |
 | `tokenizer/bpe.py` | `crates/genesis-tokenizer` (`lib.rs`) | **R4.2 Complete** |
 | `models/micro_mlp.py`, `models/transformer.py` | `crates/genesis-model` (`lib.rs`) | **R4.3 Complete** |
-| `engine/optimizers.py`, `schedules.py`, `checkpoints.py` | `crates/genesis-training` | R5 |
-| `generation/engine.py` | `crates/genesis-generation` | R5 |
+| `engine/optimizers.py`, `schedules.py`, `checkpoints.py` | `crates/genesis-training` (`lib.rs`) | **R5.2 & R5.4 Complete** |
+| `generation/engine.py` | `crates/genesis-generation` (`lib.rs`) | **R5.3 Complete** |
 | `evaluation/*`, `benchmarks/*` | `crates/genesis-training` + `genesis-core` | R5 / R7 |
 | `library/reader.py`, `chunker.py` | `crates/genesis-library` (`reader.rs`, `chunker.rs`) | **R1.1 Complete** |
 | `library/storage.py` | `crates/genesis-library` (`storage.rs`) | **R1.2 Complete** |

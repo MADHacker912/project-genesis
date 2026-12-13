@@ -434,3 +434,149 @@ pub fn save_rust_checkpoint(
     fs::rename(&tmp_dir, dir).map_err(|e| GenesisError::Storage(e.to_string()))?;
     Ok(sha)
 }
+
+pub fn load_rust_checkpoint(dir: &Path) -> Result<(DecoderOnlyTransformer, usize), GenesisError> {
+    let cfg_raw = fs::read_to_string(dir.join("config.json"))
+        .map_err(|e| GenesisError::MalformedDocument(e.to_string()))?;
+    let config: TransformerConfig = serde_json::from_str(&cfg_raw)
+        .map_err(|e| GenesisError::MalformedDocument(e.to_string()))?;
+    config.validate()?;
+
+    let meta_raw = fs::read_to_string(dir.join("meta.json"))
+        .map_err(|e| GenesisError::MalformedDocument(e.to_string()))?;
+    let meta: serde_json::Value = serde_json::from_str(&meta_raw)
+        .map_err(|e| GenesisError::MalformedDocument(e.to_string()))?;
+    let expected_sha = meta["weights_sha256"].as_str().unwrap_or_default();
+    let step = meta["step"].as_u64().unwrap_or(0) as usize;
+
+    let raw_bytes = fs::read(dir.join("weights.bin"))
+        .map_err(|e| GenesisError::MalformedDocument(e.to_string()))?;
+    let mut hasher = Sha256::new();
+    hasher.update(&raw_bytes);
+    let mut actual_sha = String::with_capacity(64);
+    for b in hasher.finalize() {
+        use std::fmt::Write;
+        let _ = write!(&mut actual_sha, "{b:02x}");
+    }
+    if !expected_sha.is_empty() && actual_sha != expected_sha {
+        return Err(GenesisError::MalformedDocument(
+            "Checkpoint weights.bin SHA-256 mismatch (corrupted)".into(),
+        ));
+    }
+
+    let floats: Vec<f32> = raw_bytes
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|c| f32::from_le_bytes(*c))
+        .collect();
+
+    let d = config.d_model;
+    let d_ff = config.resolved_d_ff();
+    let v = config.vocab_size;
+    let mut offset = 0usize;
+    let mut take = |len: usize| -> Result<Vec<f32>, GenesisError> {
+        if offset + len > floats.len() {
+            return Err(GenesisError::MalformedDocument(
+                "Truncated weights.bin".into(),
+            ));
+        }
+        let s = floats[offset..offset + len].to_vec();
+        offset += len;
+        Ok(s)
+    };
+
+    let tok_emb = take(v * d)?;
+    let mut blocks = Vec::with_capacity(config.n_layers);
+    for _ in 0..config.n_layers {
+        blocks.push(BlockWeights {
+            norm1: take(d)?,
+            w_q: take(d * d)?,
+            w_k: take(d * d)?,
+            w_v: take(d * d)?,
+            w_o: take(d * d)?,
+            norm2: take(d)?,
+            w_gate: take(d * d_ff)?,
+            w_up: take(d * d_ff)?,
+            w_down: take(d_ff * d)?,
+        });
+    }
+    let final_norm = take(d)?;
+
+    Ok((
+        DecoderOnlyTransformer {
+            config,
+            tok_emb,
+            blocks,
+            final_norm,
+        },
+        step,
+    ))
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct EvalReport {
+    pub loss: f32,
+    pub perplexity: f32,
+    pub token_accuracy: f32,
+    pub tokens_evaluated: usize,
+    pub parameter_count: usize,
+}
+
+pub fn evaluate_sequence(
+    model: &DecoderOnlyTransformer,
+    input_ids: &[usize],
+    target_ids: &[i64],
+) -> Result<EvalReport, GenesisError> {
+    if input_ids.len() != target_ids.len() || input_ids.is_empty() {
+        return Err(GenesisError::InvalidInput(
+            "Invalid eval sequence lengths".into(),
+        ));
+    }
+    let v = model.config.vocab_size;
+    let logits = model.forward(input_ids)?;
+    let mut loss_sum = 0.0f32;
+    let mut correct = 0usize;
+    let mut valid = 0usize;
+
+    for (t, &target) in target_ids.iter().enumerate() {
+        if target < 0 || (target as usize) >= v {
+            continue;
+        }
+        valid += 1;
+        let row = &logits[t * v..(t + 1) * v];
+        let max_v = row.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+        let mut sum_exp = 0.0f32;
+        let mut best_id = 0usize;
+        let mut best_val = f32::NEG_INFINITY;
+        for (j, &val) in row.iter().enumerate() {
+            sum_exp += (val - max_v).exp();
+            if val > best_val {
+                best_val = val;
+                best_id = j;
+            }
+        }
+        if best_id == target as usize {
+            correct += 1;
+        }
+        let log_prob = (row[target as usize] - max_v) - sum_exp.ln();
+        loss_sum -= log_prob;
+    }
+
+    let mean_loss = if valid > 0 {
+        loss_sum / valid as f32
+    } else {
+        0.0
+    };
+    Ok(EvalReport {
+        loss: mean_loss,
+        perplexity: mean_loss.exp(),
+        token_accuracy: if valid > 0 {
+            correct as f32 / valid as f32
+        } else {
+            0.0
+        },
+        tokens_evaluated: valid,
+        parameter_count: model.parameter_count(),
+    })
+}
