@@ -2,10 +2,14 @@
 
 pub mod chunker;
 pub mod reader;
+pub mod storage;
 
 pub use chunker::{chunk_section, TextChunk};
 pub use genesis_core::{GenesisError, Provenance};
 pub use reader::{
     compute_file_sha256, BookFormat, BookMetadata, BookSection, IngestionProgress,
     SecureDocumentReader,
+};
+pub use storage::{
+    BookRecord, ClaimRecord, IngestResult, IngestStatus, KnowledgeStore, SearchHit, SCHEMA_VERSION,
 };

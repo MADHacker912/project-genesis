@@ -62,10 +62,19 @@ mod tests {
 
     #[test]
     fn provenance_strings_match_python_schema() {
-        assert_eq!(Provenance::ExtractedFromBook.as_str(), "EXTRACTED_FROM_BOOK");
+        assert_eq!(
+            Provenance::ExtractedFromBook.as_str(),
+            "EXTRACTED_FROM_BOOK"
+        );
         assert_eq!(Provenance::UserStated.as_str(), "USER_STATED");
-        assert_eq!(Provenance::LocalToolVerified.as_str(), "LOCAL_TOOL_VERIFIED");
-        assert_eq!(Provenance::UnverifiedHypothesis.as_str(), "UNVERIFIED_HYPOTHESIS");
+        assert_eq!(
+            Provenance::LocalToolVerified.as_str(),
+            "LOCAL_TOOL_VERIFIED"
+        );
+        assert_eq!(
+            Provenance::UnverifiedHypothesis.as_str(),
+            "UNVERIFIED_HYPOTHESIS"
+        );
         assert_eq!(Provenance::Contradicted.as_str(), "CONTRADICTED");
     }
 }
