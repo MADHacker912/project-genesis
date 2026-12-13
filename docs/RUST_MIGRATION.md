@@ -8,7 +8,7 @@
 
 | Python Module (`src/genesis/`) | Target Rust Crate | Migration Milestone |
 | --- | --- | --- |
-| `autograd/tensor.py` | `crates/genesis-autograd` | R4 |
+| `autograd/tensor.py` | `crates/genesis-autograd` (`lib.rs`) | **R4.1 Complete** |
 | `tokenizer/bpe.py` | `crates/genesis-tokenizer` | R4 |
 | `models/micro_mlp.py`, `models/transformer.py` | `crates/genesis-model` | R4 / R5 |
 | `engine/optimizers.py`, `schedules.py`, `checkpoints.py` | `crates/genesis-training` | R5 |

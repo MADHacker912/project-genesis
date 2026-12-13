@@ -178,7 +178,9 @@ dependencies = [
 name = "genesis-cli"
 version = "0.1.0"
 dependencies = [
+ "genesis-cognitive",
  "genesis-core",
+ "genesis-library",
 ]
 
 [[package]]
@@ -186,6 +188,7 @@ name = "genesis-cognitive"
 version = "0.1.0"
 dependencies = [
  "genesis-core",
+ "genesis-library",
 ]
 
 [[package]]
